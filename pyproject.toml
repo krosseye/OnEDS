@@ -3,6 +3,7 @@
 name = "oneds"
 version = "0.0.0" # left static on purpose (the real version lives in project.godot)
 description = "Release and pre-commit tooling for the Godot project"
+license = "MPL-2.0"
 requires-python = ">=3.11"
 dependencies = []
 
