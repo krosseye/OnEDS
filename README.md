@@ -15,6 +15,8 @@ Press <kbd>&#96;</kbd> in game to open the developer console. Run `commands` to 
 
 ## Compatibility & Tested Levels
 
+The European and USA releases are supported. Other or modified ROMs may load but not work correctly.
+
 All levels load, though some untested levels have missing script opcodes.
 
 **Confirmed tested and playable:**
@@ -30,11 +32,10 @@ Every language on the ROM loads and can be selected, but only English is current
 
 ## Known Issues
 
-- **Levels after `m03` are not guaranteed to be completable.** They load, but some level script effects are missing and boss fights do not follow the original rules yet.
-- **Monster behaviour is approximate.** Wandering, chasing, pouncing and some special attacks differ from the original, so fights can be easier or harder than they should be.
-- **Wand spells** can be learnt but not cast yet.
-- **Some items are incomplete.** Invisibility does not work yet, and several potions, rings and wand levels may not behave exactly as in the original.
-- **Missing screens:** statistics, favourites, ranking, and item descriptions.
+- **The game cannot be reliably finished yet.** Levels after `m03` load, but some script effects and boss rules are missing, and the ending is not implemented.
+- **Combat is close, not exact.** Hit and critical chances are not fully confirmed, and some monsters and bosses lack their special behaviour, so fights can be easier or harder than they should be.
+- **Wand spells** can be learnt but not cast, and wand upgrades have no effect.
+- **The Invisibility potion** cannot be used yet.
 - **Some sounds are missing,** mainly creature and timed ambient sounds.
 - **Visual differences:** some areas are lit differently, and a few walls in later levels can only be seen from one side.
 
