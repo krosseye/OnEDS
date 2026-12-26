@@ -1,0 +1,934 @@
+# Template of the port's own text. Game text comes from the ROM and is not here.
+# Made by tools/make_pot.gd; do not edit.
+msgid ""
+msgstr ""
+"Project-Id-Version: OnEDS\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+
+#: app/game_settings.gd
+msgid "Language"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Audio"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Master volume"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Music"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Sound effects"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Ambience"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Display"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Full screen"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Vertical sync"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Corner map"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Name distant objects"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Accessibility"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Screen shake"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Print text gradually"
+msgstr ""
+
+#: app/game_settings.gd
+msgid "Ghostly text wobble"
+msgstr ""
+
+#: app/main.gd
+msgid "Couldn't open %s. %s"
+msgstr ""
+
+#: app/main.gd
+msgid "Unreadable save"
+msgstr ""
+
+#: app/main.gd
+msgid "Couldn't save the game. %s"
+msgstr ""
+
+#: app/main.gd
+msgid "Couldn't load this saved game."
+msgstr ""
+
+#: app/main.gd
+msgid "The file could not be read."
+msgstr ""
+
+#: presentation/input/input_prompts.gd
+msgid "LT"
+msgstr ""
+
+#: presentation/input/input_prompts.gd
+msgid "RT"
+msgstr ""
+
+#: presentation/input/input_prompts.gd
+msgid "Left stick"
+msgstr ""
+
+#: presentation/input/input_prompts.gd
+msgid "Right stick"
+msgstr ""
+
+#: presentation/layouts/language_picker_layout.gd
+msgid "You can change this later in Settings."
+msgstr ""
+
+#: presentation/layouts/rom_picker_layout.gd
+msgid "To play, choose your own copy of the DS game (.nds), or drop the file on this window."
+msgstr ""
+
+#: presentation/layouts/rom_picker_layout.gd
+msgid "Choose ROM…"
+msgstr ""
+
+#: presentation/layouts/rom_picker_layout.gd
+msgid "Quit"
+msgstr ""
+
+#: presentation/layouts/rom_picker_layout.gd
+msgid "Remembered for next time. Also: --rom=<file> or the OE_ROM variable."
+msgstr ""
+
+#: presentation/layouts/rom_picker_layout.gd
+msgid "That isn't a .nds file."
+msgstr ""
+
+#: presentation/layouts/single_screen_layout.gd
+msgid "{cancel}  ·  Skip"
+msgstr ""
+
+#: presentation/panels/code_panel.gd
+msgid "Enter code"
+msgstr ""
+
+#: presentation/panels/code_panel.gd
+msgid "%s {move_forward}   %s {move_back}   %s {turn_left}   %s {turn_right}   ·   {cancel} cancel"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Break"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Attack"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Locked"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Walk over it"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Restore"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Enter code"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Open"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Close"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Talk"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Read"
+msgstr ""
+
+#: presentation/panels/context_prompt_panel.gd
+msgctxt "prompt"
+msgid "Interact"
+msgstr ""
+
+#: presentation/panels/defeat_panel.gd
+msgid "Load Saved Game"
+msgstr ""
+
+#: presentation/panels/defeat_panel.gd
+msgid "No saved games"
+msgstr ""
+
+#: presentation/panels/defeat_panel.gd presentation/panels/travel_panel.gd
+msgid "Restart Level"
+msgstr ""
+
+#: presentation/panels/defeat_panel.gd presentation/panels/travel_panel.gd
+msgid "Main Menu"
+msgstr ""
+
+#: presentation/panels/dialogue_panel.gd
+msgid "Press {pause_menu}, then choose Gallery to view it."
+msgstr ""
+
+#: presentation/panels/dialogue_panel.gd
+msgid "{interact}  ·  Show text"
+msgstr ""
+
+#: presentation/panels/dialogue_panel.gd
+msgid "{interact}  ·  Continue"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgctxt "map key"
+msgid "You"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgctxt "map key"
+msgid "Door"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgctxt "map key"
+msgid "Locked door"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgctxt "map key"
+msgid "Open door"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgctxt "map key"
+msgid "Portal"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgctxt "map key"
+msgid "Way back"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgctxt "map key"
+msgid "Way on"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgctxt "map key"
+msgid "Ladder"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgid "Map"
+msgstr ""
+
+#: presentation/panels/map_panel.gd
+msgid "{toggle_map}  ·  Close"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "%s is defeated"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "%s destroyed!"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "You receive %s"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "In hand: %s"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "weapon %d"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "Not enough %s"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "ammunition"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "Got %s"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "Health at maximum. Come back for the food when you need it."
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "Health at maximum"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "Quest log: {quest_log}"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "No effect"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "Strength %+d  Defense %+d  Accuracy %+d"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "A potion is wearing off"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "%1 gold"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "an item"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "%1x %2"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "You miss %s"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "You hit %s hard for %d"
+msgid_plural "You hit %s hard for %d"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/message_panel.gd
+msgid "You hit %s for %d"
+msgid_plural "You hit %s for %d"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/message_panel.gd
+msgid "%s misses you"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "%s hits you hard for %d"
+msgid_plural "%s hits you hard for %d"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/message_panel.gd
+msgid "%s hits you for %d"
+msgid_plural "%s hits you for %d"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/message_panel.gd
+msgid "The monster"
+msgstr ""
+
+#: presentation/panels/message_panel.gd
+msgid "Game Saved"
+msgstr ""
+
+#: presentation/panels/mood_panel.gd
+msgid "Mood"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgid "Inventory"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgid "Nothing carried."
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgid "{turn_left} / {turn_right}  Menu     {move_forward} / {move_back}  Choose     %s{cancel}  Close"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgid "Item %d"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgid "✓ in hand"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgid "✓ worn"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgctxt "inventory"
+msgid "Equip"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgctxt "inventory"
+msgid "Wear"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgctxt "inventory"
+msgid "Open"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgctxt "inventory"
+msgid "Use"
+msgstr ""
+
+#: presentation/panels/potion_panel.gd
+msgctxt "inventory"
+msgid "Drink"
+msgstr ""
+
+#: presentation/panels/quest_log_panel.gd
+msgid "Quest log"
+msgstr ""
+
+#: presentation/panels/quest_log_panel.gd
+msgid "{quest_log}  ·  Close"
+msgstr ""
+
+#: presentation/panels/quest_log_panel.gd
+msgid "No notes yet."
+msgstr ""
+
+#: presentation/panels/settings_panel.gd presentation/panels/title_panel.gd
+msgid "Settings"
+msgstr ""
+
+#: presentation/panels/settings_panel.gd presentation/panels/travel_panel.gd
+msgid "Back"
+msgstr ""
+
+#: presentation/panels/settings_panel.gd
+msgid "Restore defaults"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Weapons"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Armour"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Rings"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Potions"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Gaya's shop"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Make offer"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Your offer was accepted! Bought %s"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Your offer was rejected."
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "%d gold"
+msgid_plural "%d gold"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Nothing for sale."
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "{turn_left} / {turn_right}  Offer     {interact}  Make offer     {cancel}  Back"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "{turn_left} / {turn_right}  Group     {move_forward} / {move_back}  Choose     %s{cancel}  Leave"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "{interact}  Offer     "
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "%d gold · Unavailable"
+msgid_plural "%d gold · Unavailable"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/shop_panel.gd
+msgctxt "shop"
+msgid "Owned"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "%d gold · Can't carry more"
+msgid_plural "%d gold · Can't carry more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/shop_panel.gd
+msgid "%s    Asking: %d"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Offer: %d"
+msgstr ""
+
+#: presentation/panels/shop_panel.gd
+msgid "Item"
+msgstr ""
+
+#: presentation/panels/status_panel.gd
+msgctxt "stat abbreviation"
+msgid "Str"
+msgstr ""
+
+#: presentation/panels/status_panel.gd
+msgctxt "stat abbreviation"
+msgid "Def"
+msgstr ""
+
+#: presentation/panels/status_panel.gd
+msgctxt "stat abbreviation"
+msgid "Acc"
+msgstr ""
+
+#: presentation/panels/status_panel.gd
+msgid "Weapon %d"
+msgstr ""
+
+#: presentation/panels/status_panel.gd
+msgctxt "weapon"
+msgid "Melee"
+msgstr ""
+
+#: presentation/panels/status_panel.gd
+msgctxt "weapon"
+msgid "Charge"
+msgstr ""
+
+#: presentation/panels/status_panel.gd
+msgctxt "weapon"
+msgid "Ammo"
+msgstr ""
+
+#: presentation/panels/status_panel.gd
+msgctxt "character level"
+msgid "Level %d"
+msgstr ""
+
+#: presentation/panels/status_panel.gd
+msgid "+%d Gold"
+msgid_plural "+%d Gold"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/status_panel.gd
+msgid "+%d XP"
+msgid_plural "+%d XP"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/status_panel.gd
+msgid "+%d Health"
+msgid_plural "+%d Health"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/status_panel.gd
+msgid "+%d Armour"
+msgid_plural "+%d Armour"
+msgstr[0] ""
+msgstr[1] ""
+
+#: presentation/panels/title_panel.gd presentation/panels/travel_panel.gd presentation/panels/tutorial_panel.gd
+msgid "Continue"
+msgstr ""
+
+#: presentation/panels/title_panel.gd
+msgid "New Game"
+msgstr ""
+
+#: presentation/panels/title_panel.gd presentation/panels/travel_panel.gd
+msgid "Help"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Choose Setting:"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd presentation/text/menu_rows.gd
+msgid "Normal"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd presentation/text/menu_rows.gd
+msgid "Difficult"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd presentation/text/menu_rows.gd
+msgid "Nightmare"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Skip"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "More"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "%1 Completed!"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Enter"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Menu"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Save Game"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Load Game"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Status"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Gallery"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Return to the main menu?"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Don't Save"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Restart this level from its start?"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Yes"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "No"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Your current progress will be lost."
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Would you like to save your game?"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Saved Games"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Empty Slot"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Overwrite this saved game?"
+msgstr ""
+
+#: presentation/panels/travel_panel.gd
+msgid "Save"
+msgstr ""
+
+#: presentation/panels/wand_chat_panel.gd
+msgid "Ellon: %s"
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Press {potions} to open the inventory. Switch menus with {turn_left} or {turn_right}, choose with {move_forward} or {move_back}."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Press {interact} to attack. Press {next_weapon} to switch weapons."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Then press {interact} to drink."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "For quick healing during play, press {drink} to use a health potion."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Then press {interact} to use it."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Press {next_weapon} to switch weapons."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Then press {interact} to wear it."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Press {quest_log} to open the Quest Log."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Face the character and press {interact} to talk."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Face the door and press {interact} to open it."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Press {interact} to use the lock. Enter the runes with {move_forward} {move_back} {turn_left} {turn_right}."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Press {interact} to push it."
+msgstr ""
+
+#: presentation/session/game_screen.gd
+msgid "Press {interact} to use the crystal."
+msgstr ""
+
+#: presentation/text/help_pages.gd
+msgid "How to Play"
+msgstr ""
+
+#: presentation/text/help_pages.gd
+msgid "Armor Help"
+msgstr ""
+
+#: presentation/text/help_pages.gd
+msgid "Effects Help"
+msgstr ""
+
+#: presentation/text/help_pages.gd
+msgid "Items Help"
+msgstr ""
+
+#: presentation/text/help_pages.gd
+msgid "Legals"
+msgstr ""
+
+#: presentation/text/help_pages.gd
+msgid "Credits"
+msgstr ""
+
+#: presentation/text/help_pages.gd
+msgid "Move through the dungeon a tile at a time. Monsters act after each of your moves, attacks and uses."
+msgstr ""
+
+#: presentation/text/help_pages.gd
+msgid "{move_forward}: forward\n{move_back}: back\n{turn_left}: turn left\n{turn_right}: turn right\n{strafe_left} and {strafe_right}: step aside"
+msgstr ""
+
+#: presentation/text/help_pages.gd
+msgid "{interact}: use, attack, talk\n{pass_turn}: pass the turn\n{next_weapon}: next weapon\n{drink}: quick drink\n{potions}: inventory\n{quest_log}: quest log\n{toggle_map}: map\n{pause_menu}: this menu\n{cancel}: close, go back"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "PLAYER"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Health:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Armor:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Gold:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Level:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Current XP:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Next Level XP:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Defense:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Strength:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Accuracy:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "OVERALL"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Difficulty:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Your Score:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Time:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Turns:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Deaths:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Total Gold:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Gold Spent:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Heaviest Blow:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Total Damage:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Corpses Gibbed:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Turns Drunk:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "FAVORITES"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Weapon:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Potion:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Ring:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "100% KILLS"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "100% SECRETS"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "None"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "THIS LEVEL"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Monsters:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "XP Gained:"
+msgstr ""
+
+#: presentation/text/menu_rows.gd
+msgid "Secrets:"
+msgstr ""

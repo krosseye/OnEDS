@@ -1,0 +1,75 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      # main is tested by release.yml, which calls this workflow before releasing.
+      - develop
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # Pinned: a new formatter version can reformat unchanged code. Keep in step with the addon.
+      - name: Install GDScript Formatter
+        uses: Modern-Arts-Research-Stories-Next/setup-gdscript-formatter@v1.1.0
+        with:
+          version: 0.28.0
+
+      # Line length and indentation come from .editorconfig.
+      - name: GDScript format check
+        run: git ls-files -z '*.gd' ':!:addons/**' | xargs -0 -r gdscript-formatter --check
+
+      # Off: tests read private members on purpose; `Op` and one-letter preload aliases
+      # name types. Keep in step with .pre-commit-config.yaml.
+      - name: GDScript lint
+        run: >-
+          git ls-files -z '*.gd' ':!:addons/**' | xargs -0 -r gdscript-formatter lint
+          --disable private-access,constant-name,variable-name
+
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Godot
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="$(cat .godot-version)"          # e.g. 4.7.2.stable
+          TAG="${V%.*}-${V##*.}"             # e.g. 4.7.2-stable, the godot-builds release tag
+          gh release download "$TAG" -R godotengine/godot-builds -D "$RUNNER_TEMP" \
+            -p "Godot_v${TAG}_linux.x86_64.zip"
+          unzip -q "$RUNNER_TEMP/Godot_v${TAG}_linux.x86_64.zip" -d "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP/Godot_v${TAG}_linux.x86_64" "$RUNNER_TEMP/godot"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      # Builds the class cache a fresh checkout lacks.
+      - name: Import project
+        run: godot --headless --path . --import
+
+      # Unit and architecture tests (.gutconfig.json); GUT exits 1 when any fails.
+      # The integration tests need the player's own ROM and stay local.
+      - name: Run tests
+        run: godot --headless --path . -s addons/gut/gut_cmdln.gd

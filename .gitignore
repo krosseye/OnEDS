@@ -1,0 +1,15 @@
+# Never commit game data
+*.nds
+*.lz
+
+# Godot
+.godot/
+.nomedia
+*.tmp
+# Imported from CSV translation tables
+*.translation
+
+# Tooling (uv) and release output
+.venv/
+/build/
+/dist/

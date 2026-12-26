@@ -1,0 +1,27 @@
+# Run with prek (uv sync, then `uv run prek install` once). Godot writes its own
+# files, and the fonts' licences stay as published.
+exclude: ^(addons/|presentation/fonts/)|\.(tscn|tres|godot|import|cfg|uid)$
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        exclude: \.md$
+
+  # Uses the gdscript-formatter binary on your PATH (the version CI pins in tests.yml).
+  - repo: local
+    hooks:
+      - id: gdscript-format
+        name: gdscript-formatter check
+        entry: gdscript-formatter --check
+        language: system
+        files: \.gd$
+      - id: gdscript-lint
+        name: gdscript-formatter lint
+        entry: gdscript-formatter lint --disable private-access,constant-name,variable-name
+        language: system
+        files: \.gd$

@@ -1,0 +1,111 @@
+name: Build and Release
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+
+permissions:
+  contents: write
+
+env:
+  GAME_NAME: "oneds" # file name prefix for release archives
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    needs: tests
+    runs-on: ubuntu-latest
+    concurrency:
+      group: release-${{ github.ref_name }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref_name }}
+
+      - name: Force branch to workflow commit
+        run: git reset --hard ${{ github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Install tooling
+        run: uv sync --locked
+
+      - name: Create release version
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          uv run semantic-release version --push --vcs-release --changelog
+          TAG="$(git tag --points-at HEAD | head -n1)"
+          if [ -n "$TAG" ]; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Everything below runs on the release commit, so project.godot already has the new version.
+
+      - name: Read pinned Godot version
+        id: godot
+        if: steps.release.outputs.released == 'true'
+        run: |
+          V="$(cat .godot-version)"
+          echo "tag=${V%.*}-${V##*.}" >> "$GITHUB_OUTPUT"  # e.g. 4.7.2-stable, the godot-builds release tag
+          echo "full=$V" >> "$GITHUB_OUTPUT"               # e.g. 4.7.2.stable, the export templates folder name
+
+      - name: Install Godot and export templates
+        if: steps.release.outputs.released == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GODOT_TAG: ${{ steps.godot.outputs.tag }}
+          GODOT_FULL: ${{ steps.godot.outputs.full }}
+        run: |
+          DL="$RUNNER_TEMP/godot"
+          gh release download "${GODOT_TAG}" -R godotengine/godot-builds -D "$DL" \
+            -p "Godot_v${GODOT_TAG}_linux.x86_64.zip" \
+            -p "Godot_v${GODOT_TAG}_export_templates.tpz"
+          unzip -q "$DL/Godot_v${GODOT_TAG}_linux.x86_64.zip" -d "$DL"
+          mv "$DL/Godot_v${GODOT_TAG}_linux.x86_64" "$DL/godot"
+          echo "$DL" >> "$GITHUB_PATH"
+          TEMPLATES="$HOME/.local/share/godot/export_templates/${GODOT_FULL}"
+          mkdir -p "$TEMPLATES"
+          unzip -q "$DL/Godot_v${GODOT_TAG}_export_templates.tpz" -d "$DL/tpl"
+          mv "$DL/tpl/templates/"* "$TEMPLATES/"
+
+      - name: Export builds
+        if: steps.release.outputs.released == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          godot --headless --path . --import
+          mkdir -p build/linux build/windows dist
+          # Preset names must match export_presets.cfg exactly.
+          godot --headless --path . --export-release "Linux" "build/linux/${GAME_NAME}.x86_64"
+          godot --headless --path . --export-release "Windows Desktop" "build/windows/${GAME_NAME}.exe"
+          # Godot can exit 0 after a failed export, so check the outputs exist.
+          test -s "build/linux/${GAME_NAME}.x86_64"
+          test -s "build/windows/${GAME_NAME}.exe"
+          (cd build/linux && zip -qr "../../dist/${GAME_NAME}-${TAG}-linux-x86_64.zip" .)
+          (cd build/windows && zip -qr "../../dist/${GAME_NAME}-${TAG}-windows-x86_64.zip" .)
+          ls -l dist
+
+      - name: Upload builds to GitHub release
+        if: steps.release.outputs.released == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: uv run semantic-release publish
