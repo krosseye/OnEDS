@@ -66,6 +66,11 @@ func player_arrived(_world: GridWorld) -> void:
 	pass
 
 
+## A sliding block is about to fill `tile`, moving in `direction`.
+func block_entering(_world: GridWorld, _tile: Vector2i, _direction: Vector2i) -> void:
+	pass
+
+
 ## After every command (turns included), outside cinematics: what the player now
 ## sees may wake monsters. After a turn, `turned_from` is the facing it started
 ## from (else -1).

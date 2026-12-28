@@ -411,8 +411,9 @@ func test_title_logo_loads_upright_from_the_rom() -> void:
 	assert_eq(logo.get_data(), flipped.get_data())
 
 
-## Each decoded block has four walls (docs/formats/oe-map-bsp.md).
-func test_blocks_have_four_walls() -> void:
+## Each decoded block has four walls (docs/formats/oe-map-bsp.md), and only
+## those close its tile: once it moves away the player can step there.
+func test_blocks_have_four_walls_and_leave_an_open_tile() -> void:
 	var total := 0
 	for id in DsLevelImporter.LEVELS:
 		var level := _level(id)
@@ -420,6 +421,7 @@ func test_blocks_have_four_walls() -> void:
 			continue
 		for block in level.blocks:
 			assert_eq(block.walls.size(), 4, "%s block at %s" % [id, block.tile])
+			assert_false(level.is_solid(block.tile), "%s block at %s" % [id, block.tile])
 			total += 1
 	assert_gt(total, 0)
 

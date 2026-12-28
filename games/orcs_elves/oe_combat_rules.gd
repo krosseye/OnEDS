@@ -11,6 +11,8 @@ enum Difficulty {
 
 ## Families from this one up are the named bosses.
 const FIRST_BOSS_FAMILY := 16
+## Their scripts run at the end of every turn, before the monsters act (m03's crusher).
+const TURN_TILES: Array[Vector2i] = [Vector2i(2, 0), Vector2i(4, 0)]
 ## A monster with this flag keeps 1 health.
 const UNKILLABLE := 0x800
 ## The original's mark for the fleeing boss's script (event 0x20 of its per-map table).
@@ -43,6 +45,10 @@ const NEAR_DEATH_BAND := 26
 const NEAR_DEATH_NOTICE := 197
 const LOW_HEALTH_BAND := 78
 const LOW_HEALTH_NOTICE := 198
+const CRUSHED_NOTICE := 201
+const THING_CRUSHED_NOTICE := 202
+const CRUSH_ALONG_DAMAGE := 25
+const CRUSH_ASIDE_DAMAGE := 50
 const OUT_OF_RANGE_PENALTY := 64
 ## Monster flag bit that stops waking on sight.
 const NO_SIGHT_WAKE := 0x1
@@ -254,6 +260,38 @@ func monster_died(world: GridWorld, index: int, monster: Fighter) -> void:
 	OeItemRules.drop(world, items, index)
 	if items != null and items.boss_death_tile_y >= 0 and family >= 0 and items.boss_death_families & (1 << family):
 		world.run_tile_in_state(Vector2i(0, items.boss_death_tile_y), 0)
+
+
+## A block crushes the monsters where it comes to stand and pushes the player
+## out, past armour: along its way for less, else back where they came from,
+## behind them or to any free side. With no way out they die.
+func block_entering(world: GridWorld, tile: Vector2i, direction: Vector2i) -> void:
+	for index in world.level.things.size():
+		if world.is_living_monster(index) and world.thing_tile(index) == tile:
+			world.emit(WorldEvent.scripted(WorldEvent.Kind.THING_MESSAGE, tile, THING_CRUSHED_NOTICE, index))
+			world.hurt_monster(index, world.fighter(index).health, tile)
+			world.set_thing_hidden(index, true, tile)
+	if not world.player.is_alive() or world.player_tile != tile:
+		return
+	world.emit(WorldEvent.scripted(WorldEvent.Kind.CODE_MESSAGE, tile, CRUSHED_NOTICE, 0))
+	var ways: Array[Vector2i] = [
+		direction,
+		(world.player_from - tile).sign(),
+		-GridDir.offset(world.player_facing),
+		Vector2i.RIGHT,
+		Vector2i.UP,
+		Vector2i.DOWN,
+		Vector2i.LEFT,
+	]
+	for way in ways:
+		if way == Vector2i.ZERO or way == -direction or not world.can_step(tile, tile + way):
+			continue
+		var damage := CRUSH_ALONG_DAMAGE if way == direction else CRUSH_ASIDE_DAMAGE
+		world.emit(WorldEvent.scripted(WorldEvent.Kind.CODE_MESSAGE, tile, OeScriptHandler.DAMAGE_NOTICE, damage))
+		hurt_player(world, damage, true)
+		world.place_player(tile + way, -1)
+		return
+	world.hurt_player(world.player.health, true)
 
 
 ## Status's score. Story maps only (not lava, bug or the hub).
@@ -765,6 +803,10 @@ func monsters_act(world: GridWorld) -> void:
 	var regenerated := OeRings.regenerate(world, items) if world.player.is_alive() else 0
 	if regenerated > 0:
 		world.emit(WorldEvent.scripted(WorldEvent.Kind.HEALED, world.player_tile, regenerated, -1))
+	if not hasted and world.player.is_alive():
+		for turn_tile in TURN_TILES:
+			var bits := ScriptTrigger.USE_ANY | ScriptTrigger.facing(world.player_facing)
+			world.scripts.run(world, turn_tile, bits, false)
 	var attackers: Array = [] # [monster, attack record] chosen this turn
 	for index in world.awake_monsters():
 		if not world.player.is_alive():

@@ -400,26 +400,67 @@ func _world_with_block(commands: Array[ScriptCommand], use_tile := Vector2i(5, 7
 	return GridWorld.new(level, OeScriptHandler.new(), 1)
 
 
-func test_block_slides_and_blocking_follows_on_arrival() -> void:
+func test_a_sliding_block_changes_tile_half_way_and_holds_the_player() -> void:
 	var world := _world_with_block(
-		[ScriptCommand.make(Op.MOVE_BLOCK, _block_arg(Vector2i(5, 4), Vector2i(6, 4), 10), ScriptTrigger.USE_ANY)]
+		[ScriptCommand.make(Op.MOVE_BLOCK, _block_arg(Vector2i(5, 4), Vector2i(6, 4), 10), ScriptTrigger.USE_ANY)],
+		Vector2i(5, 5),
 	)
+	var events := world.apply(WorldCommand.Kind.USE)
+	assert_eq(W.kinds(events), [WorldEvent.Kind.BLOCK_MOVING] as Array[WorldEvent.Kind])
+	assert_true(world.advance(499).is_empty())
+	assert_false(world.can_step(Vector2i(5, 5), Vector2i(5, 4)), "still in its old tile")
+	assert_true(world.advance(1).is_empty())
+	assert_true(world.can_step(Vector2i(5, 5), Vector2i(5, 4)))
+	assert_false(world.can_step(Vector2i(6, 5), Vector2i(6, 4)))
+	world.apply(WorldCommand.Kind.MOVE_FORWARD)
+	assert_eq(world.player_tile, Vector2i(5, 6), "held until it is there")
+	assert_eq(W.kinds(world.advance(500)), [WorldEvent.Kind.BLOCK_ARRIVED] as Array[WorldEvent.Kind])
+	assert_eq(world.block_at(Vector2i(6, 4)), 0)
+	world.apply(WorldCommand.Kind.MOVE_FORWARD)
+	assert_eq(world.player_tile, Vector2i(5, 5))
+
+
+func test_an_unseen_slide_is_silent_and_done_by_the_end_of_the_turn() -> void:
+	var world := _world_with_block([_cmd(Op.MOVE_BLOCK, _block_arg(Vector2i(5, 4), Vector2i(6, 4), 10))])
 	var cues := SoundCueData.new()
 	cues.block_slide = 79
 	(world.scripts.handler as OeScriptHandler).sounds = cues
 	world.player_facing = GridDir.SOUTH
-	var events := world.apply(WorldCommand.Kind.USE)
 	assert_eq(
-		W.kinds(events),
-		[WorldEvent.Kind.BLOCK_MOVING] as Array[WorldEvent.Kind],
-		"off-screen move starts silently",
+		W.kinds(world.apply(WorldCommand.Kind.USE)),
+		[WorldEvent.Kind.BLOCK_MOVING, WorldEvent.Kind.BLOCK_ARRIVED] as Array[WorldEvent.Kind],
 	)
-	assert_false(world.can_step(Vector2i(5, 5), Vector2i(5, 4)), "still blocked while sliding")
-	events = world.advance(1000)
-	assert_eq(W.kinds(events), [WorldEvent.Kind.BLOCK_ARRIVED] as Array[WorldEvent.Kind])
-	assert_true(world.can_step(Vector2i(5, 5), Vector2i(5, 4)))
-	assert_false(world.can_step(Vector2i(6, 5), Vector2i(6, 4)))
-	assert_eq(world.block_at(Vector2i(6, 4)), 0)
+
+
+func test_a_secret_slide_never_holds_the_player_but_a_timed_wait_does() -> void:
+	var slide := _cmd(Op.MOVE_BLOCK_97, _block_arg(Vector2i(5, 4), Vector2i(6, 4), 10))
+	for wait: int in [0, 200]:
+		var commands: Array[ScriptCommand] = [slide]
+		if wait > 0:
+			commands.append(_cmd(Op.WAIT, wait))
+		var world := _world_with_block(commands, Vector2i(5, 5))
+		world.apply(WorldCommand.Kind.USE)
+		world.apply(WorldCommand.Kind.TURN_LEFT)
+		assert_eq(world.player_facing, GridDir.NORTH if wait > 0 else GridDir.WEST)
+		world.advance(wait)
+		assert_false(world.is_input_held())
+
+
+func test_goto_and_turn_player_run_the_facing_commands_they_settle_on() -> void:
+	for direction: int in [0, 0xFF]: # west; keep the facing
+		var there := TileScript.make(
+			Vector2i(2, 3),
+			[
+				ScriptCommand.make(Op.MESSAGE, 7, ScriptTrigger.facing(GridDir.WEST)),
+				ScriptCommand.make(Op.MESSAGE, 8, ScriptTrigger.facing(GridDir.NORTH)),
+			],
+		)
+		var world := _world([_cmd(Op.GOTO, (direction << 16) | 0x0302)], [there])
+		var messages := W.of_kind(world.apply(WorldCommand.Kind.USE), WorldEvent.Kind.MESSAGE)
+		assert_eq(messages.size(), 1 if direction == 0 else 0)
+	var here := TileScript.make(Vector2i(5, 5), [ScriptCommand.make(Op.MESSAGE, 9, ScriptTrigger.facing(GridDir.WEST))])
+	var turned := _world([_cmd(Op.TURN_PLAYER, 0)], [here])
+	assert_eq(W.of_kind(turned.apply(WorldCommand.Kind.USE), WorldEvent.Kind.MESSAGE).size(), 1)
 
 
 func test_chained_and_missing_blocks() -> void:

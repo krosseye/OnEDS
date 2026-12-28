@@ -102,7 +102,7 @@ static func command_from(op: int, arg: int, flags: int) -> ScriptCommand:
 		if flags & _USE_BITS[dir]:
 			triggers |= ScriptTrigger.use(dir)
 		if flags & _ENTERED_FACING_BITS[dir]:
-			triggers |= ScriptTrigger.entered_facing(dir)
+			triggers |= ScriptTrigger.facing(dir)
 	var raw_states := (flags >> STATE_SHIFT) & STATE_MASK
 	var states := 1 if raw_states == 0 else raw_states << 1
 	return ScriptCommand.make(op, arg, triggers, states, flags & ONCE_BIT != 0)

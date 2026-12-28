@@ -80,10 +80,7 @@ func test_entered_facing_follows_the_facing_not_the_move() -> void:
 		[
 			TileScript.make(
 				Vector2i(5, 4),
-				[
-					_record(1, ScriptTrigger.entered_facing(GridDir.SOUTH)),
-					_record(2, ScriptTrigger.entered_facing(GridDir.NORTH)),
-				],
+				[_record(1, ScriptTrigger.facing(GridDir.SOUTH)), _record(2, ScriptTrigger.facing(GridDir.NORTH))],
 			)
 		]
 	)
@@ -91,6 +88,24 @@ func test_entered_facing_follows_the_facing_not_the_move() -> void:
 	world.apply(WorldCommand.Kind.MOVE_BACK)
 	assert_eq(world.player_tile, Vector2i(5, 4))
 	assert_eq(recorder.recorded, ["(5, 4):1"] as Array[String])
+
+
+func test_turning_runs_the_facing_commands_of_the_players_tile() -> void:
+	var world := _world(
+		[
+			TileScript.make(
+				Vector2i(5, 5),
+				[
+					_record(1, ScriptTrigger.facing(GridDir.WEST)),
+					_record(2, ScriptTrigger.facing(GridDir.NORTH)),
+					_record(3, ScriptTrigger.enter(GridDir.WEST)),
+				],
+			)
+		]
+	)
+	world.apply(WorldCommand.Kind.TURN_LEFT)
+	world.apply(WorldCommand.Kind.TURN_RIGHT)
+	assert_eq(recorder.recorded, ["(5, 5):1", "(5, 5):2"] as Array[String])
 
 
 func test_leave_runs_before_the_move() -> void:

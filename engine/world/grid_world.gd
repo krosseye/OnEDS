@@ -10,6 +10,8 @@ var level: LevelData
 var walls: WallGrid
 var player_tile: Vector2i
 var player_facing: int
+## The tile the player was on before this one.
+var player_from: Vector2i
 var scripts: ScriptRunner
 ## Seed of `rng` when the world was made; part of a replay.
 var seed_value: int
@@ -60,7 +62,7 @@ var _chat_bubbles: Dictionary[int, bool] = { }
 var _automap := Automap.new()
 
 ## Where each block is now (by index into level.blocks), and moves in
-## progress: [from, to, start_ms, duration_ms]. Walls of blocks live in
+## progress: [from, to, start_ms, duration_ms, SlideHold]. Walls of blocks live in
 ## `_wall_segments`, a copy of level.walls that block moves change.
 var _block_tiles: Dictionary[int, Vector2i] = { }
 var _block_moves: Dictionary[int, Array] = { }
@@ -70,6 +72,7 @@ var _base_thing_count: int
 const LEVEL_PROGRESS_FIELDS := [
 	&"player_tile",
 	&"player_facing",
+	&"player_from",
 	&"time_ms",
 	&"seed_value",
 	&"corpse_frame",
@@ -129,6 +132,7 @@ func _init(level_data: LevelData, handler: ScriptHandler = null, world_seed: int
 	for i in level_data.blocks.size():
 		_block_tiles[i] = level_data.blocks[i].tile
 	player_tile = level_data.start_tile
+	player_from = player_tile
 	player_facing = level_data.start_facing
 	water_height = level_data.water_height
 	seed_value = world_seed
@@ -301,7 +305,7 @@ func load_level_progress(state: Dictionary) -> bool:
 		var from := level.blocks[index].tile
 		var to := _block_tiles[index]
 		if from != to:
-			_block_arrive(index, from, to)
+			_shift_block(index, from, to)
 	for key: Variant in camera_keys:
 		if not key is Vector2i or key.x < 0 or key.x >= level.camera_paths.size():
 			return false
@@ -338,7 +342,7 @@ func apply(command: WorldCommand.Kind, detail := 0) -> Array[WorldEvent]:
 		_enter_code(command)
 		return _take_events()
 	if (
-		is_player_locked()
+		is_input_held()
 		and command
 		in [
 			WorldCommand.Kind.MOVE_FORWARD,
@@ -361,10 +365,12 @@ func apply(command: WorldCommand.Kind, detail := 0) -> Array[WorldEvent]:
 			player_facing = GridDir.turned_left(player_facing)
 			emit(WorldEvent.turned(player_tile, player_facing))
 			_explore_around(player_tile)
+			run_facing_script()
 		WorldCommand.Kind.TURN_RIGHT:
 			player_facing = GridDir.turned_right(player_facing)
 			emit(WorldEvent.turned(player_tile, player_facing))
 			_explore_around(player_tile)
+			run_facing_script()
 		WorldCommand.Kind.MOVE_FORWARD:
 			if _step(player_facing):
 				_take_turn()
@@ -438,7 +444,7 @@ func advance(ms: int) -> Array[WorldEvent]:
 		_code_due = -1
 		_judge_code()
 	_finish_moves()
-	_finish_block_moves()
+	_update_block_moves()
 	scripts.resume_due(self)
 	return _take_events()
 
@@ -446,6 +452,12 @@ func advance(ms: int) -> Array[WorldEvent]:
 ## True while a script waits for the player or a cinematic runs.
 func is_player_locked() -> bool:
 	return defeated or cinematic or scripts.is_awaiting_acknowledgement()
+
+
+## True while the player's commands do nothing: also during a script's timed wait
+## and while a block that holds them slides.
+func is_input_held() -> bool:
+	return is_player_locked() or scripts.paused_count() > 0 or _is_slide_holding(SlideHold.PLAYER)
 
 
 ## Opens a prompt for `code`; the script that asks should then wait for
@@ -865,6 +877,11 @@ func _take_turn() -> void:
 	player.turns += 1
 	if player.is_alive():
 		turn_rules.monsters_act(self)
+	if not _is_slide_holding(SlideHold.PLAYER):
+		for index: int in _block_moves.keys():
+			var move := _block_moves[index]
+			if move.size() > 4 and move[4] == SlideHold.TURN_END:
+				_block_arrive(index)
 
 
 var _move_aborted := false
@@ -887,9 +904,10 @@ func _step(dir: int) -> bool:
 	if _move_aborted:
 		return false
 	player_tile = target
+	player_from = from
 	emit(WorldEvent.moved(from, target, player_facing))
 	_explore_around(target)
-	scripts.run(self, target, ScriptTrigger.enter(dir) | ScriptTrigger.entered_facing(player_facing), true)
+	scripts.run(self, target, ScriptTrigger.enter(dir) | ScriptTrigger.facing(player_facing), true)
 	turn_rules.player_arrived(self)
 	return true
 
@@ -944,11 +962,18 @@ func _map_changed(changed: int, at: Vector2i) -> void:
 		emit(WorldEvent.scripted(WorldEvent.Kind.MAP_CHANGED, at, changed))
 
 
+## The script under the player answers the way they now face, after a turn or a placement.
+func run_facing_script() -> void:
+	scripts.run(self, player_tile, ScriptTrigger.facing(player_facing), true)
+
+
 ## Puts the player on `tile` without a step: no leave or enter scripts, no
 ## pickups. `facing` < 0 keeps the facing.
 func place_player(tile: Vector2i, facing: int) -> void:
 	var from := player_tile
 	player_tile = tile
+	if tile != from: # a turn on the spot is not a move
+		player_from = from
 	if facing >= 0:
 		player_facing = facing
 	_explore_around(tile)
@@ -1028,15 +1053,24 @@ func wall_segments() -> PackedVector4Array:
 	return _wall_segments
 
 
+## Whether a sliding block keeps the player from acting: never, until it is
+## there, or not at all but then it is there by the end of the turn.
+enum SlideHold {
+	NONE,
+	PLAYER,
+	TURN_END,
+}
+
+
 ## Slides the block in `from` to `to` over `duration_ms`; false when no block is there.
-func move_block(from: Vector2i, to: Vector2i, duration_ms: int, at: Vector2i) -> bool:
+func move_block(from: Vector2i, to: Vector2i, duration_ms: int, at: Vector2i, hold := SlideHold.NONE) -> bool:
 	var index := block_at(from)
 	if index < 0 or _block_moves.has(index):
 		return false
+	_block_moves[index] = [from, to, time_ms, duration_ms, hold]
 	if duration_ms <= 0:
-		_block_arrive(index, from, to)
+		_block_arrive(index)
 		return true
-	_block_moves[index] = [from, to, time_ms, duration_ms]
 	var event := WorldEvent.scripted(WorldEvent.Kind.BLOCK_MOVING, at, index)
 	event.from_tile = from
 	event.to_tile = to
@@ -1045,23 +1079,35 @@ func move_block(from: Vector2i, to: Vector2i, duration_ms: int, at: Vector2i) ->
 	return true
 
 
-func _finish_block_moves() -> void:
-	var done: Array = []
-	for index: int in _block_moves:
+## A sliding block fills the tile its centre is in.
+func _update_block_moves() -> void:
+	for index: int in _block_moves.keys():
 		var move := _block_moves[index]
 		if time_ms >= move[2] + move[3]:
-			done.append([move[2] + move[3], index])
-	done.sort()
-	for entry: Array in done:
-		var index: int = entry[1]
-		var move := _block_moves[index]
-		_block_moves.erase(index)
-		var from: Vector2i = move[0]
-		var to: Vector2i = move[1]
-		_block_arrive(index, from, to)
+			_block_arrive(index)
+		else:
+			_block_enter(index, Vector2i((block_position(index) + Vector2(0.5, 0.5)).floor()))
 
 
-func _block_arrive(index: int, from: Vector2i, to: Vector2i) -> void:
+func _block_arrive(index: int) -> void:
+	var move := _block_moves[index]
+	var to: Vector2i = move[1]
+	_block_moves.erase(index)
+	_block_enter(index, to)
+	var event := WorldEvent.scripted(WorldEvent.Kind.BLOCK_ARRIVED, to, index)
+	event.from_tile = move[0]
+	emit(event)
+
+
+func _block_enter(index: int, tile: Vector2i) -> void:
+	var from := _block_tiles[index]
+	if tile == from:
+		return
+	turn_rules.block_entering(self, tile, (tile - from).sign())
+	_shift_block(index, from, tile)
+
+
+func _shift_block(index: int, from: Vector2i, to: Vector2i) -> void:
 	var shift := Vector2(to - from)
 	for wall_index in level.blocks[index].walls:
 		var w := _wall_segments[wall_index]
@@ -1069,9 +1115,13 @@ func _block_arrive(index: int, from: Vector2i, to: Vector2i) -> void:
 	walls = WallGrid.new(_wall_segments)
 	_automap.forget_sight()
 	_block_tiles[index] = to
-	var event := WorldEvent.scripted(WorldEvent.Kind.BLOCK_ARRIVED, to, index)
-	event.from_tile = from
-	emit(event)
+
+
+func _is_slide_holding(hold: SlideHold) -> bool:
+	return _block_moves.values().any(
+		func(move: Array) -> bool:
+			return move.size() > 4 and move[4] == hold, # absent in older saves
+	)
 
 
 var _awake: Dictionary[int, bool] = { }

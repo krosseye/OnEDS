@@ -77,8 +77,7 @@ func test_flags_to_triggers() -> void:
 	# Entered while facing: north 0x10000000, east 0x20000000, south 0x40000000, west 0x80000000.
 	assert_eq(
 		MapScriptReader.command_from(1, 0, 0xB0000000).triggers,
-		ScriptTrigger.entered_facing(GridDir.NORTH) | ScriptTrigger.entered_facing(GridDir.EAST)
-		| ScriptTrigger.entered_facing(GridDir.WEST),
+		ScriptTrigger.facing(GridDir.NORTH) | ScriptTrigger.facing(GridDir.EAST) | ScriptTrigger.facing(GridDir.WEST),
 	)
 
 

@@ -176,10 +176,13 @@ func execute(command: ScriptCommand, at: Vector2i, world: GridWorld) -> Result:
 			# Source x 15–19, y 10–14; destination x 5–9, y 0–4; duration 20–31.
 			var from := Vector2i((arg >> 15) & 0x1F, (arg >> 10) & 0x1F)
 			var to := Vector2i((arg >> 5) & 0x1F, arg & 0x1F)
+			var noticed := _hears_block(world, from) or _hears_block(world, to)
+			var hold := GridWorld.SlideHold.NONE
+			if command.op == Op.MOVE_BLOCK:
+				hold = GridWorld.SlideHold.PLAYER if noticed else GridWorld.SlideHold.TURN_END
 			if (
-				world.move_block(from, to, (arg >> 20) * 100, at) and sounds != null \
-						and sounds.block_slide >= 0
-				and _hears_block(world, from)
+				world.move_block(from, to, (arg >> 20) * 100, at, hold)
+				and noticed and sounds != null and sounds.block_slide >= 0
 			):
 				world.emit(WorldEvent.scripted(WorldEvent.Kind.SOUND, from, sounds.block_slide))
 		Op.CHANGE_MAP:
@@ -208,6 +211,8 @@ func execute(command: ScriptCommand, at: Vector2i, world: GridWorld) -> Result:
 				Vector2i(arg & 0xFF, (arg >> 8) & 0xFF),
 				OeLevels.DIRECTIONS[direction] if direction < 4 else -1,
 			)
+			if direction < 4:
+				world.run_facing_script()
 			return Result.DONE
 		Op.HEAD_FRAME:
 			# Bits 0–7 x, 8–15 y: the furniture there takes body frame bits 16–23.
@@ -273,7 +278,10 @@ func execute(command: ScriptCommand, at: Vector2i, world: GridWorld) -> Result:
 			# Change-map's directions; 4–7 (diagonals) are not supported.
 			if arg < 0 or arg > 3:
 				return Result.NOT_RUN
+			var turned := OeLevels.DIRECTIONS[arg] != world.player_facing
 			world.place_player(world.player_tile, OeLevels.DIRECTIONS[arg])
+			if turned:
+				world.run_facing_script()
 		Op.AWARD_SECRET:
 			world.emit(WorldEvent.scripted(WorldEvent.Kind.SECRET_FOUND, at, 0))
 			if sounds != null:

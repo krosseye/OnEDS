@@ -130,7 +130,7 @@ order, the even tile in the low nibble. (confirmed)
 
 | Bit | Value | Meaning |
 |---|---|---|
-| 0 | 1 | Solid: the player cannot step in, though walls do not close the tile off. Rock inside rooms, for example (confirmed) |
+| 0 | 1 | Solid: the player cannot step in, though walls do not close the tile off. Rock inside rooms, for example. On a movable block's starting tile it holds only while the block is there (confirmed) |
 | 1 | 2 | Unknown. Set over secret rooms, movable-block tiles and pens (observed) |
 | 2 | 4 | Outside the level: always with bit 0 (observed) |
 

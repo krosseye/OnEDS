@@ -7,7 +7,7 @@ extends RefCounted
 const ENTER_SHIFT := 0
 const LEAVE_SHIFT := 4
 const USE_SHIFT := 8
-const ENTERED_FACING_SHIFT := 12
+const FACING_SHIFT := 12
 
 ## Every use condition; also what a system trigger carries.
 const USE_ANY := 0xF << USE_SHIFT
@@ -28,6 +28,6 @@ static func use(dir: int) -> int:
 	return 1 << (USE_SHIFT + dir)
 
 
-## The player arrived at the tile facing `dir`, whichever way it moved.
-static func entered_facing(dir: int) -> int:
-	return 1 << (ENTERED_FACING_SHIFT + dir)
+## The player on the tile now faces `dir`: they arrived so, whichever way they moved, or turned there.
+static func facing(dir: int) -> int:
+	return 1 << (FACING_SHIFT + dir)

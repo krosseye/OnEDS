@@ -285,8 +285,9 @@ func _start_game(level: LevelData, at: Vector2i, facing: int, fade_in: float, pr
 		game_world.turn_rules = rules
 	game_world.player = _run.player
 	game_world.inventory = _run.inventory
-	if at.x >= 0:
+	if at.x >= 0 and at != game_world.player_tile: # a loaded game stands there already
 		game_world.player_tile = at
+		game_world.player_from = at
 	if facing >= 0:
 		game_world.player_facing = facing
 	var started := GameScreen.new()

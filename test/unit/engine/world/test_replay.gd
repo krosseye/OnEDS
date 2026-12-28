@@ -47,9 +47,9 @@ func test_replay_reproduces_every_event() -> void:
 	for step: float in [0.05, 0.2, 0.013, 0.1]:
 		live.append_array(clock.feed(step))
 	live.append_array(world.apply(WorldCommand.Kind.USE))
-	live.append_array(world.apply(WorldCommand.Kind.TURN_LEFT))
 	for step: float in [0.4, 0.007]:
 		live.append_array(clock.feed(step))
+	live.append_array(world.apply(WorldCommand.Kind.TURN_LEFT))
 
 	assert_eq(replay.seed_value, 77)
 	assert_eq(replay.level_id, "test")

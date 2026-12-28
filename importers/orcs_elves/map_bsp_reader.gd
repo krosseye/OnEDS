@@ -159,6 +159,8 @@ static func read(bytes: PackedByteArray, id: String = "") -> DecodeResult:
 	for i in LevelData.SIZE * LevelData.SIZE:
 		if (bytes[tile_flags + i / 2] >> (4 * (i % 2))) & SOLID_TILE_BIT:
 			level.set_solid(Vector2i(i % LevelData.SIZE, i / LevelData.SIZE))
+	for block in level.blocks: # its walls close its tile; the tile is open once it moves away
+		level.set_solid(block.tile, false)
 	return DecodeResult.success_value(level)
 
 

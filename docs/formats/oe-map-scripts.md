@@ -53,9 +53,9 @@ allowed. (confirmed)
 | 12–15 | Run when the tile is **used** (by the player, facing it, or by game systems and other scripts, which pass all four bits): 0x1000 facing south, 0x2000 west, 0x4000 north, 0x8000 east; 0xF000 = any |
 | 16–24 | States: the command runs only in state 1 (bit 16) … state 9 (bit 24). None set = state 0 only |
 | 26 | Unknown |
-| 28–31 | Run when the player **enters** this tile **facing** north (0x10000000), east (0x20000000), south (0x40000000), west (0x80000000), whichever way it moved |
+| 28–31 | Run when the player comes to **face** north (0x10000000), east (0x20000000), south (0x40000000), west (0x80000000) on this tile: on entering it, whichever way it moved, and on turning there |
 
-(confirmed for 0–7, 9, 16–24; observed for 12–15 and 28–31)
+(confirmed for 0–7, 9, 16–24 and 28–31; observed for 12–15)
 
 ## Camera paths
 Built when the level loads, from every event's commands in file order

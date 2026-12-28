@@ -1122,3 +1122,87 @@ func test_a_hurt_slime_eats_a_corpse_in_reach() -> void:
 	assert_eq(world.player.corpses_gibbed, 1)
 	var notices := W.of_kind(world._take_events(), WorldEvent.Kind.THING_MESSAGE)
 	assert_eq(notices[0].value, OeCombatRules.DEVOUR_NOTICE)
+
+
+func test_the_levels_turn_tiles_run_once_a_turn_but_not_on_a_hasted_extra_one() -> void:
+	const Op := OeScriptHandler.Op
+	var level := LevelData.new()
+	level.start_tile = Vector2i(6, 6)
+	level.start_facing = GridDir.EAST
+	for tile: Vector2i in OeCombatRules.TURN_TILES:
+		var script := TileScript.make(tile, [ScriptCommand.make(Op.MESSAGE, tile.x, ScriptTrigger.USE_ANY)])
+		script.player_can_start = false
+		level.scripts.append(script)
+	var world := GridWorld.new(level, OeScriptHandler.new(), 1)
+	world.turn_rules = _rules()
+	world.player = OeCombatRules.new_player()
+	var messages := func(command: WorldCommand.Kind) -> Array:
+		return W.of_kind(world.apply(command), WorldEvent.Kind.MESSAGE).map(
+			func(event: WorldEvent) -> int:
+				return event.value,
+		)
+	assert_eq(messages.call(WorldCommand.Kind.PASS_TURN), [2, 4])
+	assert_eq(messages.call(WorldCommand.Kind.TURN_LEFT), [], "turning takes no turn")
+	OePotions.add_effect(world.player, OePotions.HASTE, 0, 20)
+	assert_eq(messages.call(WorldCommand.Kind.PASS_TURN), [])
+	assert_eq(messages.call(WorldCommand.Kind.PASS_TURN), [2, 4])
+
+
+## The player at (2, 2) facing `facing`, with walls on `closed` sides of their tile.
+func _crushed(facing: int, closed: Array[Vector2i], direction := Vector2i.RIGHT) -> GridWorld:
+	var level := LevelData.new()
+	level.start_tile = Vector2i(2, 2)
+	level.start_facing = facing
+	for side in closed:
+		var centre := Vector2(2.5, 2.5) + Vector2(side) * 0.5
+		var along := Vector2(side.y, side.x) * 0.5
+		level.add_wall(centre - along, centre + along)
+	var world := _play(level)
+	world.turn_rules.block_entering(world, Vector2i(2, 2), direction)
+	return world
+
+
+func test_a_block_pushes_the_player_along_its_way_or_aside_past_armour() -> void:
+	var along := _crushed(GridDir.EAST, [])
+	assert_eq([along.player_tile, along.player.health, along.player.armour], [Vector2i(3, 2), 75, 100])
+	var behind := _crushed(GridDir.SOUTH, [Vector2i.RIGHT])
+	assert_eq([behind.player_tile, behind.player.health], [Vector2i(2, 1), 50])
+	# Behind is where the block comes from: the first free side instead.
+	var aside := _crushed(GridDir.EAST, [Vector2i.RIGHT, Vector2i.UP])
+	assert_eq([aside.player_tile, aside.player.health], [Vector2i(2, 3), 50])
+
+
+func test_a_sliding_block_pushes_the_player_back_where_they_came_from() -> void:
+	var level := LevelData.new()
+	level.start_tile = Vector2i(6, 6)
+	level.start_facing = GridDir.WEST
+	level.add_wall(Vector2(4, 5), Vector2(4, 6))
+	level.add_wall(Vector2(4, 6), Vector2(5, 6))
+	level.add_wall(Vector2(5, 6), Vector2(5, 5))
+	level.add_wall(Vector2(5, 5), Vector2(4, 5))
+	level.blocks.append(LevelBlock.make(Vector2i(4, 5), PackedInt32Array([0, 1, 2, 3])))
+	level.add_wall(Vector2(6, 5), Vector2(6, 6)) # no way along
+	var world := _play(level)
+	world.player.health = 60
+	world.apply(WorldCommand.Kind.MOVE_FORWARD)
+	world.apply(WorldCommand.Kind.STRAFE_RIGHT)
+	world.place_player(world.player_tile, GridDir.SOUTH) # turned by a script: behind is now north
+	world.move_block(Vector2i(4, 5), Vector2i(5, 5), 1000, Vector2i.ZERO)
+	var notices := W.of_kind(world.advance(500), WorldEvent.Kind.CODE_MESSAGE).map(
+		func(event: WorldEvent) -> int:
+			return event.value,
+	)
+	assert_eq([world.player_tile, world.player.health], [Vector2i(5, 6), 10])
+	assert_eq(notices, [OeCombatRules.CRUSHED_NOTICE, OeScriptHandler.DAMAGE_NOTICE, OeCombatRules.NEAR_DEATH_NOTICE])
+
+
+func test_a_block_kills_a_player_with_no_way_out() -> void:
+	assert_true(_crushed(GridDir.EAST, [Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]).defeated)
+
+
+func test_a_block_kills_the_monster_in_its_way_and_leaves_no_corpse() -> void:
+	var world := _world(Vector2i(6, 6), 500)
+	world.turn_rules.block_entering(world, Vector2i(6, 6), Vector2i.RIGHT)
+	assert_false(world.is_living_monster(0))
+	assert_true(world.is_thing_hidden(0))
+	assert_eq(world.player.health, 100, "the player elsewhere is untouched")
