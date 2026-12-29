@@ -469,6 +469,30 @@ func test_a_sleeping_mimic_is_labelled_as_its_chest() -> void:
 	assert_true(prompt._health.visible)
 
 
+func test_a_sleeping_mimic_offers_break_only_when_a_chest_would() -> void:
+	var level := LevelData.new()
+	level.start_tile = Vector2i(5, 7)
+	level.start_facing = GridDir.NORTH
+	var mimic := W.monster(Vector2(5.5, 5.5), null, 0)
+	mimic.disguise_name = "Treasure Chest"
+	mimic.stats = CombatStats.make(30, 0, 0, 0)
+	mimic.stats.family = OeCombatRules.MIMIC_FAMILY
+	level.things.append(mimic)
+	var world := GridWorld.new(level)
+	world.turn_rules = OeCombatRules.new()
+	world.player = OeCombatRules.new_player()
+	world.player.weapon = OeCombatRules.WAND
+	var screen := _start_world(world)
+	var prompt := screen.layout.context_prompt
+	assert_false(prompt.visible, "in the wand's reach, but a chest is not named from here")
+	world.place_player(Vector2i(5, 6), GridDir.NORTH)
+	for weapon: int in [OeCombatRules.SWORD, OeCombatRules.WAND, OeCombatRules.SCROLL]:
+		world.player.weapon = weapon
+		prompt.refresh(world)
+		assert_eq(prompt._target.text, "Treasure Chest")
+		assert_eq(prompt._action.visible, weapon == OeCombatRules.SWORD, "Break with weapon %d" % weapon)
+
+
 func test_a_struck_monsters_bar_keeps_its_old_value_until_the_message() -> void:
 	var level := LevelData.new()
 	level.start_tile = Vector2i(5, 8)

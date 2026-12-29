@@ -73,8 +73,10 @@ func refresh(world: GridWorld) -> void:
 		return
 	# Use chooses a combat target before running a script on the tile ahead.
 	var target := world.turn_rules.player_target(world)
-	if target >= 0:
-		if disguised(world, target):
+	var hidden_mimic := target >= 0 and disguised(world, target)
+	# With a weapon that breaks no chest, a mimic is shown as a chest is: below.
+	if target >= 0 and (not hidden_mimic or (world.turn_rules as OeCombatRules).breaks_things(world)):
+		if hidden_mimic:
 			_show_prompt(world.level.things[target].disguise_name, "Break", true) # a chest, for all we know
 			return
 		var action := "Attack" if world.is_monster(target) else "Break" # msgid: prompt

@@ -619,15 +619,20 @@ func player_target(world: GridWorld) -> int:
 		var corpse := corpse_at(world, front)
 		if corpse >= 0:
 			return corpse
-	# A short-range weapon, but not the scroll, breaks a breakable right in front.
+	# Otherwise a breakable right in front is broken.
 	var blocker := world.blocker_at(front)
 	if (
-		reach == 1 and world.player.weapon != SCROLL and blocker != null
-		and blocker.category == ThingCategory.Kind.BREAKABLE
-		and not world.walls.is_step_blocked(world.player_tile, front)
+		blocker != null and blocker.category == ThingCategory.Kind.BREAKABLE
+		and breaks_things(world) and not world.walls.is_step_blocked(world.player_tile, front)
 	):
 		return world.level.things.find(blocker)
 	return -1
+
+
+## Whether the weapon in hand breaks breakables: a short-range one, but not the scroll.
+func breaks_things(world: GridWorld) -> bool:
+	var record := player_record(world)
+	return world.player.weapon not in [WAND, SCROLL] and (record == null or record.max_range <= 1)
 
 
 func player_attacks(world: GridWorld, target: int) -> bool:
