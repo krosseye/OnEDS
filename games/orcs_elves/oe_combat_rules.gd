@@ -36,6 +36,7 @@ const GOLD_ENTRY := 15
 const WAND := 0
 const SWORD := 1
 const CROSSBOW := 4
+const SCROLL := 8
 ## The wand's refusal toward Gaya, a CodeStrings row in the wand's dialogue style.
 const GAYA_REFUSAL := 20
 const WAND_STYLE := 1
@@ -618,10 +619,13 @@ func player_target(world: GridWorld) -> int:
 		var corpse := corpse_at(world, front)
 		if corpse >= 0:
 			return corpse
-	# A short-range weapon breaks a breakable right in front.
+	# A short-range weapon, but not the scroll, breaks a breakable right in front.
 	var blocker := world.blocker_at(front)
-	if reach == 1 and blocker != null and blocker.category == ThingCategory.Kind.BREAKABLE \
-			and not world.walls.is_step_blocked(world.player_tile, front):
+	if (
+		reach == 1 and world.player.weapon != SCROLL and blocker != null
+		and blocker.category == ThingCategory.Kind.BREAKABLE
+		and not world.walls.is_step_blocked(world.player_tile, front)
+	):
 		return world.level.things.find(blocker)
 	return -1
 

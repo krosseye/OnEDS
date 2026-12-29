@@ -831,6 +831,16 @@ func test_long_range_weapon_does_not_break() -> void:
 	assert_false(world.is_thing_hidden(0))
 
 
+func test_the_scroll_does_not_break() -> void:
+	var world := _world_with_barricade()
+	var rules := world.turn_rules as OeCombatRules
+	rules.records[OeCombatRules.SCROLL] = rules.records[OeCombatRules.SWORD]
+	world.player.weapon = OeCombatRules.SCROLL
+	assert_eq(rules.player_target(world), -1)
+	world.apply(WorldCommand.Kind.USE)
+	assert_false(world.is_thing_hidden(0))
+
+
 func test_attack_reaches_a_monster_standing_on_a_corpse() -> void:
 	var world := _world(Vector2i(3, 2), 500)
 	var corpse := W.monster(Vector2(3.5, 2.5))
