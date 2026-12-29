@@ -20,6 +20,8 @@ const STRAFE_RIGHT := &"strafe_right"
 const PASS_TURN := &"pass_turn"
 ## Drink a health potion, the large one when much is missing.
 const DRINK := &"drink"
+## Open the wand's spell circle.
+const CAST_SPELL := &"cast_spell"
 ## Open or close the inventory.
 const POTIONS := &"potions"
 ## Close a code prompt without finishing it.
@@ -61,6 +63,7 @@ const DEFAULTS := {
 	CANCEL: { "keys": [KEY_ESCAPE, KEY_BACKSPACE], "buttons": [JOY_BUTTON_B], "axes": [] },
 	QUEST_LOG: { "keys": [KEY_J], "buttons": [JOY_BUTTON_RIGHT_STICK], "axes": [] },
 	PAUSE_MENU: { "keys": [KEY_ESCAPE, KEY_P], "buttons": [JOY_BUTTON_START], "axes": [] },
+	CAST_SPELL: { "keys": [KEY_F], "buttons": [JOY_BUTTON_LEFT_STICK], "axes": [] },
 	POTIONS: { "keys": [KEY_I], "buttons": [], "axes": [[JOY_AXIS_TRIGGER_RIGHT, 1.0]] },
 }
 

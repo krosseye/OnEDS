@@ -21,6 +21,7 @@ const KNOWN_UNEXTRACTED: PackedStringArray = [
 	"presentation/session/game_screen.gd: tr(INVENTORY_HELP)",
 	"presentation/session/game_screen.gd: tr(controls)",
 	"presentation/session/game_screen.gd: _show_rom_tutorial(BREAKABLE_CONTROLS)",
+	"presentation/session/game_screen.gd: _show_rom_tutorial(SPELL_CONTROLS)",
 	"presentation/text/game_text.gd: TranslationServer.translate(fallback)",
 	"presentation/text/help_pages.gd: TranslationServer.translate(PORT_CONTROLS[i])",
 	"presentation/text/help_pages.gd: GameText.menu(fallback)",

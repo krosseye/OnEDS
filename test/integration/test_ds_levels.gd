@@ -530,13 +530,16 @@ func test_attack_records_are_consistent() -> void:
 	if not result.ok:
 		return
 	var records: Dictionary = result.value
-	assert_eq(records.size(), 55, "records 1-56 except 24")
+	assert_eq(records.size(), 59, "records 1-60 except 24")
 	assert_false(records.has(24))
 	for n: int in records:
 		var record: AttackRecord = records[n]
-		assert_between(n, 1, 56)
+		assert_between(n, 1, 60)
 		assert_true(record.min_damage <= record.max_damage, "record %d damage" % n)
 		assert_true(record.min_range <= record.max_range, "record %d range" % n)
+	var lightning: AttackRecord = records[OeCombatRules.FIRST_SPELL_RECORD + 2]
+	assert_eq([lightning.min_damage, lightning.ammo_per_attack, lightning.attack_class], [80, 35, 30])
+	assert_eq(lightning.runes, PackedByteArray([3, 1, 0, 2]), "right, down, up, left, as in the original")
 	var decoded := DsLevelImporter.load_monster_stats(_fs)
 	assert_true(decoded.ok, decoded.error)
 	if not decoded.ok:
@@ -714,7 +717,7 @@ func test_item_rules_from_the_rom() -> void:
 	if rules.crystal != null:
 		assert_eq(rules.crystal.health, 20, "crystal health gain")
 		assert_eq(rules.crystal.charge, 5)
-		assert_eq(rules.crystal.charge_capacity, 10)
+		assert_eq([rules.crystal.charge_capacity, rules.crystal.charge_capacity_step], [10, 13])
 		assert_eq(OeLevels.id_for(rules.crystal.refill_map), "hub")
 	var level := _level("m01")
 	if level == null:
@@ -749,6 +752,8 @@ func test_audio_cues_select_playable_rom_samples() -> void:
 	assert_eq([cues.rune_symbol, cues.code_right, cues.code_wrong], [190, 194, 189], "the rune prompt")
 	assert_eq([cues.code_right_ms, cues.code_wrong_ms], [3000, 1100])
 	assert_eq(cues.sconce_out, 195, "a sconce put out")
+	assert_eq([cues.spell_chosen, cues.spell_rune, cues.spell_ready, cues.spell_wrong], [217, 219, 218, 216])
+	assert_eq(cues.spell_casts, { 0: 251, 1: 250, 2: 252, 3: 253 } as Dictionary[int, int])
 	assert_eq(cues.monster_attacks[1], 263)
 	assert_eq(cues.pickups_by_kind[OeItemRules.COINS], 48)
 	assert_eq(cues.pickups_by_kind[OeItemRules.FOOD], 161)

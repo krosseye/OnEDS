@@ -538,6 +538,14 @@ msgstr ""
 msgid "Item"
 msgstr ""
 
+#: presentation/panels/spell_panel.gd
+msgid "Cast a spell  ·  %d charge"
+msgstr ""
+
+#: presentation/panels/spell_panel.gd
+msgid "{move_forward} {move_back} {turn_left} {turn_right}   ·   {cancel} back"
+msgstr ""
+
 #: presentation/panels/status_panel.gd
 msgctxt "stat abbreviation"
 msgid "Str"
@@ -718,6 +726,10 @@ msgid "Press {potions} to open the inventory. Switch menus with {turn_left} or {
 msgstr ""
 
 #: presentation/session/game_screen.gd
+msgid "With the wand in hand, press {cast_spell} to cast a spell."
+msgstr ""
+
+#: presentation/session/game_screen.gd
 msgid "Press {interact} to attack. Press {next_weapon} to switch weapons."
 msgstr ""
 
@@ -765,6 +777,10 @@ msgstr ""
 msgid "Press {interact} to use the crystal."
 msgstr ""
 
+#: presentation/session/game_screen.gd
+msgid "Take the wand in hand to cast a spell"
+msgstr ""
+
 #: presentation/text/help_pages.gd
 msgid "How to Play"
 msgstr ""
@@ -798,7 +814,7 @@ msgid "{move_forward}: forward\n{move_back}: back\n{turn_left}: turn left\n{turn
 msgstr ""
 
 #: presentation/text/help_pages.gd
-msgid "{interact}: use, attack, talk\n{pass_turn}: pass the turn\n{next_weapon}: next weapon\n{drink}: quick drink\n{potions}: inventory\n{quest_log}: quest log\n{toggle_map}: map\n{pause_menu}: this menu\n{cancel}: close, go back"
+msgid "{interact}: use, attack, talk\n{pass_turn}: pass the turn\n{next_weapon}: next weapon\n{drink}: quick drink\n{cast_spell}: cast a wand spell\n{potions}: inventory\n{quest_log}: quest log\n{toggle_map}: map\n{pause_menu}: this menu\n{cancel}: close, go back"
 msgstr ""
 
 #: presentation/text/menu_rows.gd

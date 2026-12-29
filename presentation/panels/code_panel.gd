@@ -22,8 +22,8 @@ func _init() -> void:
 	heading.text = tr("Enter code")
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rows.add_child(heading)
-	_entered = _rich(rows, &"DialogueBody")
-	_keys = _rich(rows, &"HintBody")
+	_entered = InputPrompts.line(rows, &"DialogueBody")
+	_keys = InputPrompts.line(rows, &"HintBody")
 	InputPrompts.show(
 		_keys,
 		tr("%s {move_forward}   %s {move_back}   %s {turn_left}   %s {turn_right}   ·   {cancel} cancel")
@@ -34,17 +34,6 @@ func _init() -> void:
 			GameText.display(char(0x84)),
 		],
 	)
-
-
-static func _rich(rows: VBoxContainer, role: StringName) -> RichTextLabel:
-	var label := RichTextLabel.new()
-	label.theme_type_variation = role
-	label.fit_content = true
-	label.scroll_active = false
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rows.add_child(label)
-	return label
 
 
 func handle_world_event(event: WorldEvent, world: GridWorld) -> void:

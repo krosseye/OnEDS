@@ -32,7 +32,9 @@ class Drop:
 class Crystal:
 	var health: int
 	var charge: int
+	## The wand holds this much charge, plus the step for each map reached past the first.
 	var charge_capacity: int
+	var charge_capacity_step: int
 	var refill_map: int
 	var full_notice: int
 	var heal_notice: int

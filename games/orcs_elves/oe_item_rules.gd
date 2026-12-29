@@ -10,7 +10,7 @@ const ARMOUR := 7
 const WAND_SPELL := 11
 ## A spell gift of this count opens the spell's page; any other count teaches it.
 const SPELL_PAGE_COUNT := 2
-## Wand charges that come with a new spell (the carry limit still applies).
+## Wand charges that come with a new spell (the wand's capacity still applies).
 const SPELL_CHARGES := 100
 ## Level-script opcode of a loot entry (docs/formats/oe-map-scripts.md).
 const LOOT_ENTRY := 47
@@ -30,6 +30,22 @@ static func armour_tier(rules: ItemRuleData, tier: int) -> ItemRuleData.ArmourTi
 	return rules.armour_tiers[tier]
 
 
+## The most charge the wand holds; it grows with each map reached.
+static func charge_capacity(world: GridWorld, crystal: ItemRuleData.Crystal) -> int:
+	return mini(crystal.charge_capacity + crystal.charge_capacity_step * world.player.furthest_map, CARRY_LIMIT)
+
+
+## Adds wand charge up to its capacity, to which any gain on the refill map
+## (the hub) fills it. Returns the charge gained.
+static func add_charge(world: GridWorld, crystal: ItemRuleData.Crystal, amount: int) -> int:
+	var held := world.inventory.count(OeCombatRules.AMMO_ITEM, OeCombatRules.WAND_CHARGE)
+	var capacity := charge_capacity(world, crystal)
+	var fills := OeLevels.number_for(world.level.id) == crystal.refill_map
+	var gained := maxi((capacity if fills else mini(capacity, held + amount)) - held, 0)
+	world.inventory.add(OeCombatRules.AMMO_ITEM, OeCombatRules.WAND_CHARGE, gained)
+	return gained
+
+
 static func give(world: GridWorld, rules: ItemRuleData, kind: int, parameter: int, amount: int) -> void:
 	if amount <= 0:
 		return
@@ -37,6 +53,12 @@ static func give(world: GridWorld, rules: ItemRuleData, kind: int, parameter: in
 	if armour != null:
 		world.player.armour_tier = parameter
 		world.player.armour = armour.capacity
+	elif (
+		rules != null and rules.crystal != null \
+				and kind == OeCombatRules.AMMO_ITEM
+		and parameter == OeCombatRules.WAND_CHARGE
+	):
+		add_charge(world, rules.crystal, amount)
 	elif kind in [OeCombatRules.POTION_ITEM, OeCombatRules.AMMO_ITEM]:
 		# Past the limit the rest is lost.
 		world.inventory.add(kind, parameter, mini(amount, CARRY_LIMIT - world.inventory.count(kind, parameter)))

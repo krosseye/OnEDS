@@ -100,6 +100,18 @@ static func format(template: String) -> String:
 	return template.format(labels)
 
 
+## A centred line for `show`, as tall as its text, added to `rows`.
+static func line(rows: VBoxContainer, role: StringName) -> RichTextLabel:
+	var label := RichTextLabel.new()
+	label.theme_type_variation = role
+	label.fit_content = true
+	label.scroll_active = false
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rows.add_child(label)
+	return label
+
+
 ## Shows `template` on `target` (a Label or RichTextLabel) and keeps it up to date.
 static func show(target: Control, template: String) -> void:
 	target.set_meta(TEMPLATE, template)

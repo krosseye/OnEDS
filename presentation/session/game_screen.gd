@@ -42,8 +42,11 @@ const STONE_HELP := &"black_widow_stone"
 ## Prison first pickup and its follow-up dialogue.
 const STONE_KEY := 8 << 8
 const GEM_HELP_PAGE := 157
-## A wand spell's page is this CodeStrings row plus the spell.
-const SPELL_PAGE := 214
+const SPELL_COUNT := 4
+const SPELL_CONTROLS := "With the wand in hand, press {cast_spell} to cast a spell." # msgid
+## A complete spell's name shows this long, its sound starting before the cast.
+const SPELL_NAME_SECONDS := 1.2
+const SPELL_SOUND_LEAD := 0.7
 ## The page for a level's last secret, and its id prefix.
 const SECRETS_PAGE := 22
 const SECRETS_CLEARED := "secrets_cleared_"
@@ -160,6 +163,11 @@ func start(
 			_apply(WorldCommand.Kind.SHOP_BUY, OeShop.detail(index, gold)),
 	)
 	layout.potions.select_requested.connect(_inventory_clicked)
+	layout.spells.sounded.connect(
+		func(cue: StringName) -> void:
+			_ui_sound(_cue(cue)),
+	)
+	layout.spells.completed.connect(_cast)
 	layout.shop.moved.connect(
 		func() -> void:
 			_ui_sound(_cue(&"menu_cursor")),
@@ -372,7 +380,8 @@ func _show_pending_tutorial() -> bool:
 				return true
 			continue
 		if String(id).begins_with(SPELL_HELP):
-			if _show_rom_tutorial(id, SPELL_PAGE + String(id).trim_prefix(SPELL_HELP).to_int()):
+			var spell := String(id).trim_prefix(SPELL_HELP).to_int()
+			if _show_rom_tutorial(id, layout.spells.PAGES + spell, SPELL_CONTROLS):
 				return true
 			continue
 		match id:
@@ -494,6 +503,8 @@ func _show_rom_tutorial(id: StringName, page_index: int, controls := "", item_na
 				if sentences.size() > 2:
 					sentences.remove_at(sentences.size() - 2)
 					body = ". ".join(sentences)
+			_ when page_index >= layout.spells.PAGES and page_index < layout.spells.PAGES + SPELL_COUNT:
+				pass # the page has no controls to replace
 			_:
 				if sentences.size() > 1:
 					sentences.remove_at(sentences.size() - 1)
@@ -595,6 +606,12 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if world == null:
 		return
+	# A stick or trigger sends an event for every small movement; only the one that crosses into an action is a press.
+	if event is InputEventJoypadMotion and not GameActions.DEFAULTS.keys().any(
+			func(action: StringName) -> bool:
+				return Input.is_action_just_pressed_by_event(action, event),
+		):
+		return
 	if layout.shop.visible:
 		get_viewport().set_input_as_handled()
 		if layout.dialogue.is_open():
@@ -624,6 +641,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			layout.shop.choose(-1 if event.is_action_pressed(GameActions.MOVE_FORWARD) else 1)
 		elif event.is_action_pressed(GameActions.INTERACT):
 			layout.shop.buy_selected()
+		return
+	if layout.spells.visible:
+		get_viewport().set_input_as_handled()
+		layout.spells.take_input(event)
+		layout.refresh(world)
 		return
 	if layout.tutorial.visible:
 		get_viewport().set_input_as_handled()
@@ -662,6 +684,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(GameActions.QUEST_LOG):
 		_toggle_view(layout.quest_log, layout.toggle_quest_log)
 		return
+	if event.is_action_pressed(GameActions.CAST_SPELL):
+		_open_spells()
+		return
 	if event.is_action_pressed(GameActions.POTIONS):
 		_toggle_view(layout.potions, layout.toggle_potions)
 		return
@@ -698,6 +723,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(action):
 			_act(GameActions.COMMANDS[action])
 			return
+
+
+## The spell circle opens with the wand in hand and charge for at least one known spell.
+func _open_spells() -> void:
+	var rules := world.turn_rules as OeCombatRules
+	if rules == null or world.is_input_held() or layout.has_overlay():
+		return
+	var known := OeCombatRules.known_spells(world)
+	if known.is_empty():
+		return
+	if world.player.weapon != OeCombatRules.WAND:
+		layout.message.say(tr("Take the wand in hand to cast a spell"))
+		return
+	for spell in known:
+		var record := rules.spell_record(world, spell)
+		if record != null and rules.can_afford(world, record):
+			layout.open_spells(world, rules)
+			return
+	_ui_sound(_cue(&"spell_wrong"))
+	layout.message.say(GameText.string_of(world.level.code_strings, layout.spells.NOT_ENOUGH))
+
+
+## The complete spell's name stays a moment, then the wand casts it.
+func _cast(spell: int) -> void:
+	await get_tree().create_timer(SPELL_NAME_SECONDS - SPELL_SOUND_LEAD).timeout
+	if sound_cues != null:
+		_ui_sound(sound_cues.spell_casts.get(spell, -1))
+	await get_tree().create_timer(SPELL_SOUND_LEAD).timeout
+	if not layout.spells.visible:
+		return # something else took the screen
+	layout.spells.hide()
+	_apply(WorldCommand.Kind.CAST_SPELL, spell)
 
 
 ## After a save from the pause menu.

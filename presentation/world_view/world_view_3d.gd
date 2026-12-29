@@ -381,7 +381,9 @@ const CAST_MISS_DEGREES := Vector2(2.0, 4.0) ## a miss turns aside this much
 ## at a constant speed to where the cast lands, then the starburst grows and
 ## fades there.
 func _show_cast(event: WorldEvent) -> void:
-	if _level.cast_orb_image == null:
+	var spell := event.frames[0] if not event.frames.is_empty() else -1
+	var orb_image: Image = _level.spell_orb_images.get(spell, _level.cast_orb_image)
+	if orb_image == null:
 		return
 	var centre := Vector2(event.from_tile) + Vector2(0.5, 0.5)
 	var landing := Vector2(event.target.x, event.target.y)
@@ -399,7 +401,7 @@ func _show_cast(event: WorldEvent) -> void:
 	var start := centre + ahead * (1.0 - EYE_BACK)
 	if (landing - centre).dot(ahead) < (start - centre).dot(ahead):
 		start = landing
-	var orb := _effect_sprite(_level.cast_orb_image, CAST_ORB_TILES)
+	var orb := _effect_sprite(orb_image, CAST_ORB_TILES)
 	orb.billboard = BaseMaterial3D.BILLBOARD_DISABLED # turned to the camera by hand, so it can spin
 	add_child(orb)
 	var from := Vector3(start.x, height, start.y)
@@ -414,14 +416,14 @@ func _show_cast(event: WorldEvent) -> void:
 	tween.tween_callback(
 		func() -> void:
 			orb.queue_free()
-			_show_cast_burst(to),
+			_show_cast_burst(to, _level.spell_burst_images.get(spell, _level.cast_burst_image)),
 	)
 
 
-func _show_cast_burst(at: Vector3) -> void:
-	if _level.cast_burst_image == null:
+func _show_cast_burst(at: Vector3, image: Image) -> void:
+	if image == null:
 		return
-	var burst := _effect_sprite(_level.cast_burst_image, CAST_BURST_TILES)
+	var burst := _effect_sprite(image, CAST_BURST_TILES)
 	burst.billboard = BaseMaterial3D.BILLBOARD_DISABLED # faced to the camera by hand, so it can grow
 	burst.position = at
 	burst.modulate.a = 0.0

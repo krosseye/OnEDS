@@ -13,6 +13,7 @@ const AttackMarker := preload("res://presentation/panels/attack_marker.gd")
 const DefeatPanel := preload("res://presentation/panels/defeat_panel.gd")
 const MoodPanel := preload("res://presentation/panels/mood_panel.gd")
 const CodePanel := preload("res://presentation/panels/code_panel.gd")
+const SpellPanel := preload("res://presentation/panels/spell_panel.gd")
 const QuestLogPanel := preload("res://presentation/panels/quest_log_panel.gd")
 const PotionPanel := preload("res://presentation/panels/potion_panel.gd")
 const ShopPanel := preload("res://presentation/panels/shop_panel.gd")
@@ -42,6 +43,7 @@ var _black: ColorRect
 var defeat: DefeatPanel
 var mood: MoodPanel
 var code: CodePanel
+var spells: SpellPanel
 ## Off: no corner map; the whole map still opens.
 var minimap := true
 var quest_log: QuestLogPanel
@@ -136,6 +138,11 @@ func _init(theme: Theme = null) -> void:
 	code.set_anchors_preset(Control.PRESET_CENTER)
 	code.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_root.add_child(code)
+
+	spells = SpellPanel.new()
+	spells.set_anchors_preset(Control.PRESET_CENTER)
+	spells.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_root.add_child(spells)
 
 	quest_log = QuestLogPanel.new()
 	quest_log.set_anchors_preset(Control.PRESET_CENTER)
@@ -261,7 +268,7 @@ func has_overlay() -> bool:
 	return (
 		code.visible or tutorial.visible or quest_log.visible or potions.visible \
 				or shop.visible
-		or map.mode == MapPanel.Mode.WHOLE
+		or spells.visible or map.mode == MapPanel.Mode.WHOLE
 	)
 
 
@@ -313,6 +320,13 @@ func toggle_potions(world: GridWorld) -> void:
 		refresh(world)
 
 
+func open_spells(world: GridWorld, rules: OeCombatRules) -> void:
+	if _can_open_view(world):
+		_close_views()
+		spells.open(world, rules)
+		refresh(world)
+
+
 func toggle_quest_log(world: GridWorld) -> void:
 	if _can_open_view(world):
 		var opening := not quest_log.visible
@@ -338,6 +352,7 @@ func _can_open_view(world: GridWorld) -> bool:
 
 
 func _close_views() -> void:
+	spells.hide()
 	potions.hide()
 	quest_log.hide()
 	if map.mode == MapPanel.Mode.WHOLE:
@@ -347,7 +362,15 @@ func _close_views() -> void:
 
 func _place_panels() -> void:
 	var width := maxf(0, _root.size.x - 2 * MARGIN)
-	for entry: Array in [[dialogue, 820], [quest_log, 680], [potions, 560], [shop, 620], [tutorial, 620], [code, 420]]:
+	for entry: Array in [
+		[dialogue, 820],
+		[quest_log, 680],
+		[potions, 560],
+		[shop, 620],
+		[tutorial, 620],
+		[code, 420],
+		[spells, 520],
+	]:
 		var panel: Control = entry[0]
 		var panel_width: float = entry[1]
 		var half := minf(width, panel_width) / 2.0

@@ -104,6 +104,7 @@ const KNOWN_CODE: Dictionary[String, Dictionary] = {
 		"crystal_health": [0x0205131C, MOV],
 		"crystal_charge": [0x020512B0, MOV],
 		"crystal_capacity": [0x0203F744, ADD],
+		"capacity_step": [0x0203F738, MOV],
 		"crystal_refill_map_id": [0x0203F778, LITERAL],
 		"crystal_full_notice": [0x020512F0, MOV],
 		"crystal_heal_notice": [0x0203CB58, MOV],
@@ -186,6 +187,7 @@ static func read(arm9: PackedByteArray, load_address: int) -> DecodeResult:
 	crystal.health = v["crystal_health"]
 	crystal.charge = v["crystal_charge"]
 	crystal.charge_capacity = v["crystal_capacity"]
+	crystal.charge_capacity_step = v["capacity_step"]
 	crystal.refill_map = v["crystal_refill_map_id"] - LEVEL_ID_BASE
 	crystal.full_notice = v["crystal_full_notice"]
 	crystal.heal_notice = v["crystal_heal_notice"]

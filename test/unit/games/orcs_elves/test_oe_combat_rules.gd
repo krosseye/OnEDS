@@ -25,9 +25,43 @@ func test_hardest_raises_bosses_too() -> void:
 
 
 func test_hardest_lowers_player_weapons_only() -> void:
-	assert_eq(OeCombatRules.attack_damage(13, 1, D.HARDEST), 10)
-	assert_eq(OeCombatRules.attack_damage(13, 11, D.HARDEST), 13)
-	assert_eq(OeCombatRules.attack_damage(13, 1, D.HARDER), 13)
+	var record := AttackRecord.new()
+	record.min_damage = 13
+	for case: Array in [
+		[1, D.HARDEST, 10],
+		[11, D.HARDEST, 13],
+		[OeCombatRules.WAND_FIRST_RECORD, D.HARDEST, 10],
+		[1, D.HARDER, 13],
+	]:
+		record.number = case[0]
+		var setting: D = case[1]
+		assert_eq(OeCombatRules.least_damage(record, setting), case[2], str(case))
+
+
+func test_a_family_resists_or_suffers_an_attack() -> void:
+	var hero := OeCombatRules.new_player()
+	var sword := AttackRecord.new()
+	sword.number = 1
+	assert_eq(OeCombatRules.family_percent(7, 1, 2), 50, "a troll against the sword")
+	assert_eq(OeCombatRules.damage_for(14, hero, sword, D.STANDARD, 50), 7)
+	assert_eq(OeCombatRules.damage_for(14, hero, sword, D.STANDARD, 75), 10, "75% is 192/256")
+	assert_eq(OeCombatRules.damage_for(1, hero, sword, D.STANDARD, 5), 1, "at least 1")
+	assert_eq(OeCombatRules.damage_for(50, hero, sword, D.STANDARD, 0), 0, "but nothing on the immune")
+	assert_eq(OeCombatRules.damage_for(10, hero, sword, D.HARDEST, 150), 10, "no advantage on the hardest setting")
+	assert_eq(OeCombatRules.family_percent(5, 0, 30), 150, "lightning by its class")
+	assert_eq(OeCombatRules.family_percent(2, 0, 30), 100)
+	assert_eq(OeCombatRules.family_percent(17, 1, 2), 100)
+	assert_eq(OeCombatRules.family_percent(17, 1, 2, OeCombatRules.SEES_WITH_FLAG), 30)
+	assert_eq(OeCombatRules.family_percent(-1, 1, 2), 100, "an unknown family")
+
+
+func test_an_accurate_critical_adds_to_the_percentage() -> void:
+	var hero := OeCombatRules.new_player()
+	hero.accuracy = 35
+	var sword := AttackRecord.new()
+	sword.number = 1
+	assert_eq(OeCombatRules.damage_for(100, hero, sword, D.STANDARD, 100, true), 109, "(256 + 24) / 256")
+	assert_eq(OeCombatRules.damage_for(100, hero, sword, D.STANDARD, 100, false), 100)
 
 
 func test_base_record_is_not_changed() -> void:

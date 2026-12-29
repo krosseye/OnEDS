@@ -33,6 +33,8 @@ const HELD_WEAPON_ACTION_TILES: PackedInt32Array = [209, 210]
 ## The starting wand's cast: orb and landing starburst.
 const CAST_ORB := Vector2i(225, 0)
 const CAST_BURST := Vector2i(243, 0)
+## The spells' casts are these tiles' next frames; the attack class of spell 0.
+const FIRST_SPELL_CLASS := 28
 ## The particles' atlas.
 const PARTICLE_ATLAS_TILE := 220
 ## The lightning a script shows before the player's eyes.
@@ -166,6 +168,10 @@ static func load_level(fs: NitroFs, map_id: String, language: String = "English"
 						level.held_weapon_action_images[weapon] = action
 		level.cast_orb_image = _effect_image(bank, CAST_ORB)
 		level.cast_burst_image = _effect_image(bank, CAST_BURST)
+		for spell in DsAttackRecords.SPELLS:
+			var frame := Vector2i(0, spell + 1)
+			level.spell_orb_images[FIRST_SPELL_CLASS + spell] = _effect_image(bank, CAST_ORB + frame)
+			level.spell_burst_images[FIRST_SPELL_CLASS + spell] = _effect_image(bank, CAST_BURST + frame)
 		for tile in HIT_TILES:
 			var hit := _effect_image(bank, Vector2i(tile, 0))
 			if hit != null:

@@ -627,6 +627,19 @@ func test_a_spell_gift_teaches_the_spell_and_charges_the_wand() -> void:
 	)
 
 
+func test_a_charge_gift_fills_only_to_the_wands_capacity() -> void:
+	var world := _world([_cmd(Op.GIVE_ITEM, (1 << 16) | (2 << 8) | OeItemRules.WAND_SPELL)])
+	var rules := OeCombatRules.new()
+	rules.items = ItemRuleData.new()
+	rules.items.crystal = ItemRuleData.Crystal.new()
+	rules.items.crystal.charge_capacity = 10
+	rules.items.crystal.charge_capacity_step = 13
+	world.turn_rules = rules
+	world.player.furthest_map = 2
+	world.apply(WorldCommand.Kind.USE)
+	assert_eq(world.inventory.count(OeCombatRules.AMMO_ITEM, OeCombatRules.WAND_CHARGE), 36)
+
+
 func test_show_corpse_lays_a_dead_monster() -> void:
 	var world := _world_with_monster([_cmd(Op.SHOW_CORPSE, 0)])
 	world.corpse_frame = OeScriptHandler.CORPSE_FRAME

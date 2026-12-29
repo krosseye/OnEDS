@@ -5,6 +5,7 @@ extends RefCounted
 
 const _ALWAYS := 0xE
 const _OP_ADD := 0x4
+const _LOAD_LITERAL := 0xE59F0000
 const _OP_MOV := 0xD
 const _SCRATCH: Array[int] = [0, 1, 2, 3, 12, 14]
 
@@ -41,7 +42,12 @@ static func walk(code: PackedByteArray, load_address: int, start: int, end: int,
 	var calls: Array[Call] = []
 	var address := start
 	while address < end:
-		var called := _step(code.decode_u32(address - load_address), address, registers, stack)
+		var word := code.decode_u32(address - load_address)
+		var called := _step(word, address, registers, stack)
+		# A register loaded from a constant placed after the code.
+		var literal := address + 8 + (word & 0xFFF) - load_address
+		if word & 0xFFFF0000 == _LOAD_LITERAL and literal + 4 <= code.size():
+			registers[(word >> 12) & 0xF] = code.decode_u32(literal)
 		if called == target:
 			var found := Call.new()
 			found.address = address
@@ -67,6 +73,8 @@ static func _step(word: int, address: int, registers: Dictionary[int, int], stac
 		if offset & 0x800000:
 			offset -= 0x1000000
 		return address + 8 + offset * 4
+	if kind == 0x0 and (word & 0x1000F0) == 0xB0 and (word >> 24) & 1 and not (word >> 21) & 1:
+		return -1 # a halfword store changes no register
 	var is_data := kind == 0x0 or kind == 0x1
 	var is_multiply := kind == 0x0 and (word & 0xF0) == 0x90
 	if condition == _ALWAYS and is_data and not is_multiply:

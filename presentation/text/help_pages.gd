@@ -47,7 +47,7 @@ const PORT_CONTROLS: Array[String] = [
 	"{move_forward}: forward\n{move_back}: back\n{turn_left}: turn left\n{turn_right}: turn right\n"
 	+ "{strafe_left} and {strafe_right}: step aside",
 	"{interact}: use, attack, talk\n{pass_turn}: pass the turn\n{next_weapon}: next weapon\n"
-	+ "{drink}: quick drink\n{potions}: inventory\n{quest_log}: quest log\n"
+	+ "{drink}: quick drink\n{cast_spell}: cast a wand spell\n{potions}: inventory\n{quest_log}: quest log\n"
 	+ "{toggle_map}: map\n{pause_menu}: this menu\n{cancel}: close, go back",
 ]
 

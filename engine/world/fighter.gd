@@ -22,6 +22,12 @@ var experience := 0
 var gold := 0
 ## Bit n: map n was left by its portal; player only.
 var portals_used := 0
+## The highest map number reached; player only.
+var furthest_map := 0
+## Values of `turns`: when the wand last recharged, and the last attack between
+## the player and a monster while a fight is on (-1: none).
+var recharged_turn := 0
+var fought_turn := -1
 ## Bit n: the run has shown the completion summary for map n.
 var levels_completed := 0
 ## Bit n: the player was given map n's secrets bonus.
@@ -117,6 +123,9 @@ const NUMBER_FIELDS := [
 	&"corpses_gibbed",
 	&"levels_completed",
 	&"readied",
+	&"furthest_map",
+	&"recharged_turn",
+	&"fought_turn",
 ]
 const TOTALS := [
 	&"turns",

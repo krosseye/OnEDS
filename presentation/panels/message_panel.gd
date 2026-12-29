@@ -250,6 +250,11 @@ static func _attacker_at(world: GridWorld, tile: Vector2i) -> int:
 	return world.thing_at(tile)
 
 
+## A line that no world event brings.
+func say(message: String) -> void:
+	_show(message)
+
+
 ## "Game Saved", in the game's own words.
 func show_saved(world: GridWorld) -> void:
 	_show(GameText.menu(world.level.code_strings, GAME_SAVED, "Game Saved"))

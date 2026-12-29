@@ -566,12 +566,7 @@ static func _hears_block(world: GridWorld, tile: Vector2i) -> bool:
 
 ## The hub's crystal fills the wand to capacity on each use.
 func _use_crystal(world: GridWorld, at: Vector2i) -> void:
-	var current_charge := world.inventory.count(OeCombatRules.AMMO_ITEM, OeCombatRules.WAND_CHARGE)
-	var in_refill_map := OeLevels.number_for(world.level.id) == crystal_rules.refill_map
-	var capacity := crystal_rules.charge_capacity
-	var new_charge := capacity if in_refill_map else mini(capacity, current_charge + crystal_rules.charge)
-	var gained_charge := maxi(new_charge - current_charge, 0)
-	world.inventory.add(OeCombatRules.AMMO_ITEM, OeCombatRules.WAND_CHARGE, gained_charge)
+	var gained_charge := OeItemRules.add_charge(world, crystal_rules, crystal_rules.charge)
 	var gained_health := world.heal_player(crystal_rules.health)
 	if gained_health > 0:
 		world.emit(WorldEvent.scripted(WorldEvent.Kind.CODE_MESSAGE, at, crystal_rules.heal_notice, gained_health))

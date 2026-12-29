@@ -15,9 +15,11 @@ const FIRST_BOSS_FAMILY := 16
 const TURN_TILES: Array[Vector2i] = [Vector2i(2, 0), Vector2i(4, 0)]
 ## A monster with this flag keeps 1 health.
 const UNKILLABLE := 0x800
+## A monster with this flag runs its tile's script as it wakes, once.
+const WAKE_SCRIPT_FLAG := 0x10
 ## The original's mark for the fleeing boss's script (event 0x20 of its per-map table).
 const FLEE_MARK := 0x20
-## Family 17 sees a hidden player only with this monster flag.
+## Family 17 sees a hidden player, and resists most weapons, only with this monster flag.
 const SEES_WITH_FLAG_FAMILY := 17
 const SEES_WITH_FLAG := 0x8
 ## Attack records below this one are the player's weapons.
@@ -37,9 +39,23 @@ const CROSSBOW := 4
 ## The wand's refusal toward Gaya, a CodeStrings row in the wand's dialogue style.
 const GAYA_REFUSAL := 20
 const WAND_STYLE := 1
-## Wand charge and the record of wand level 1 (assumed).
 const WAND_CHARGE := 1
-const WAND_LEVEL_1_RECORD := 45
+## The wand's attack records: the first, one more per map reached, and the hub's, its best.
+const WAND_FIRST_RECORD := 45
+const WAND_HUB_RECORD := 56
+## Attack record of wand spell 0; the other spells follow.
+const FIRST_SPELL_RECORD := 57
+## The wand recharges this many turns after its last recharge with another
+## weapon in hand, more slowly while held, and not during a fight, which ends
+## this many turns after the last attack between the player and a monster.
+const RECHARGE_TURNS := 2
+const HELD_RECHARGE_TURNS := 7
+const FIGHT_TURNS := 4
+## Weapon 10 recharges it as the wand itself does.
+const HELD_RECHARGE_WEAPONS: Array[int] = [WAND, 10]
+## CodeStrings after a shot at no monster that leaves too little for one, two, three or four more.
+const LAST_SHOT_NOTICE := 87
+const LOW_AMMO_SHOTS := 4
 ## Health bands in 256ths of the maximum and their CodeStrings notices.
 const NEAR_DEATH_BAND := 26
 const NEAR_DEATH_NOTICE := 197
@@ -62,6 +78,11 @@ const TURN_STEP := 22
 ## The mimics' family never wakes on sight, only when hit, used or woken by
 ## script.
 const MIMIC_FAMILY := 2
+## CodeStrings and the shake (strength, ms) as the first use from the next tile
+## reveals a mimic instead of striking it; a spell strikes it at once.
+const MIMIC_NOTICE := 49
+const MIMIC_SHAKE := 2
+const MIMIC_SHAKE_MS := 300
 ## Field of view used when the level has none from the ROM.
 const FALLBACK_FOV_Y := 72.0
 ## Families that go for the tile behind the player first (the ratling's chooser)
@@ -130,6 +151,7 @@ var difficulty := Difficulty.STANDARD
 var items: ItemRuleData
 var sounds: SoundCueData
 var _selected := -1
+var _spell := -1 # the spell being cast
 var _chase_target := Vector2i.ZERO # the last chase step's target
 
 
@@ -164,9 +186,15 @@ static func new_inventory() -> Inventory:
 	return inventory
 
 
-## Attack record for a weapon parameter.
-static func record_number(weapon: int) -> int:
-	return WAND_LEVEL_1_RECORD if weapon == WAND else weapon
+## The record the player's next attack uses: the spell being cast, the wand's
+## for the furthest map reached, or the weapon's own.
+func player_record(world: GridWorld) -> AttackRecord:
+	var number := world.player.weapon
+	if _spell >= 0:
+		number = FIRST_SPELL_RECORD + _spell
+	elif number == WAND:
+		number = WAND_HUB_RECORD if world.level.id == "hub" else WAND_FIRST_RECORD + world.player.furthest_map
+	return records.get(number)
 
 
 func shop_buy(world: GridWorld, detail: int) -> void:
@@ -183,10 +211,104 @@ static func starting_stats(base: CombatStats, setting: Difficulty) -> CombatStat
 	return stats
 
 
-static func attack_damage(damage: int, attack: int, setting: Difficulty) -> int:
-	if setting == Difficulty.HARDEST and attack < FIRST_MONSTER_ATTACK:
-		return damage - damage / 4
-	return damage
+## A record's least damage: the hardest setting lowers it for the player's weapons and spells.
+static func least_damage(record: AttackRecord, setting: Difficulty) -> int:
+	var of_player := record.number < FIRST_MONSTER_ATTACK or record.number >= WAND_FIRST_RECORD
+	if setting == Difficulty.HARDEST and of_player:
+		return record.min_damage - record.min_damage / 4
+	return record.min_damage
+
+
+static func is_spell(record: AttackRecord) -> bool:
+	return record.number >= FIRST_SPELL_RECORD
+
+
+## How well an attack works on a monster family, in percent. `weapon` is 0 for
+## the wand and its spells, which count by their attack class.
+static func family_percent(family: int, weapon: int, attack_class: int, monster_flags := 0) -> int:
+	const WAND_CLASS := 1
+	const FORCE := 28
+	const FIRE := 29
+	const LIGHTNING := 30
+	const STUN := 31
+	var wand := attack_class == WAND_CLASS
+	var fire := attack_class == FIRE
+	var lightning := attack_class == LIGHTNING
+	var crossbow := weapon in [4, 5, 6]
+	match family:
+		0:
+			return 150 if crossbow or fire or lightning else 100
+		1, 3:
+			return 125 if fire or lightning else 100
+		2:
+			if weapon == 9:
+				return 200
+			if weapon in [2, 7] or fire:
+				return 150
+			return 75 if wand or crossbow else 100
+		4:
+			if wand or weapon in [3, 9]:
+				return 150
+			if weapon == 7 or fire:
+				return 125
+			return 50 if weapon == 1 or crossbow else 100
+		5:
+			if wand or weapon == 3 or lightning:
+				return 150
+			if weapon == 8:
+				return 0
+			return 100 if weapon == 10 else 50
+		6:
+			return 125 if weapon in [1, 2, 3] or fire else 100
+		7:
+			if weapon == 9 or fire:
+				return 150
+			if wand:
+				return 75
+			return 50 if weapon in [1, 3] or crossbow else 100
+		8, 20:
+			return 150 if wand or weapon == 3 else 100
+		9:
+			if weapon == 2:
+				return 75
+			if weapon in [7, 9] or fire or lightning:
+				return 50
+			return 150 if weapon == 8 else 100
+		10:
+			if weapon in [1, 2, 3]:
+				return 150
+			return 75 if wand or crossbow or lightning else 100
+		11:
+			if weapon in [2, 7, 9] or fire:
+				return 125
+			return 25 if wand or weapon == 3 or attack_class in [FORCE, LIGHTNING, STUN] else 100
+		12:
+			return 80 if wand else 100
+		13:
+			if wand or weapon == 3 or lightning:
+				return 110
+			if weapon == 1:
+				return 50
+			if crossbow or attack_class == STUN:
+				return 30
+			return 5 if weapon in [2, 7, 9] or fire else 100
+		14:
+			if weapon in [1, 2, 3, 7] or fire:
+				return 300
+			if wand:
+				return 175
+			return 0 if weapon == 8 else 100
+		17:
+			if monster_flags & SEES_WITH_FLAG == 0:
+				return 100
+			if weapon == 10:
+				return 200
+			return 100 if wand or weapon == 8 else 30
+		19:
+			return 225 if weapon == 10 else 0
+		21:
+			return 25 if weapon in [2, 7, 9] or fire else 100
+	return 100
 
 
 static func hit_value(record: AttackRecord, attacker: Fighter, target: Fighter, distance: int) -> int:
@@ -206,12 +328,28 @@ static func critical_value(attacker: Fighter, target: Fighter, by_player: bool, 
 	return maxi((attacker.accuracy_now() - 20) * 6 - (target.defense_now() - 10) * 3, 1)
 
 
-## Damage for a rolled base damage: strength over 20 adds half the excess, then difficulty.
-static func damage_for(base: int, attacker: Fighter, record: AttackRecord, setting: Difficulty) -> int:
+## Damage for a rolled base damage: strength over 20 adds half the excess (not to
+## a spell), then the target's percentage, which a critical by an accurate
+## attacker raises. At least 1, unless the target is immune.
+static func damage_for(
+	base: int,
+	attacker: Fighter,
+	record: AttackRecord,
+	setting: Difficulty,
+	percent := 100,
+	critical := false,
+) -> int:
 	var damage := base
-	if attacker.strength_now() > 20:
+	if attacker.strength_now() > 20 and not is_spell(record):
 		damage += (attacker.strength_now() - 20) / 2
-	return attack_damage(damage, record.number, setting)
+	if setting == Difficulty.HARDEST:
+		percent = mini(percent, 100)
+	var scale := percent * 256 / 100
+	if scale == 0:
+		return 0
+	if critical and attacker.accuracy_now() > 25:
+		scale += (attacker.accuracy_now() - 25) * 12 / 5
+	return maxi(damage * scale / 256, 1)
 
 
 ## Gives every monster in `world` its starting health for `setting`.
@@ -247,6 +385,13 @@ static func gain_experience(world: GridWorld, amount: int) -> void:
 		player.accuracy = mini(player.accuracy + 2, 99)
 		world.emit(WorldEvent.scripted(WorldEvent.Kind.LEVEL_UP, world.player_tile, player.level))
 		OePotions.recompute(player) # a worn ring's boost follows the base
+
+
+func monster_woke(world: GridWorld, index: int) -> void:
+	var flags := world.monster_flags(index)
+	if flags & WAKE_SCRIPT_FLAG:
+		world.set_monster_flags(index, flags & ~WAKE_SCRIPT_FLAG)
+		world.run_tile_in_state(world.thing_tile(index), 0)
 
 
 func monster_died(world: GridWorld, index: int, monster: Fighter) -> void:
@@ -411,6 +556,9 @@ static func view_half_angle(level: LevelData) -> float:
 
 
 func level_started(world: GridWorld) -> void:
+	var map := OeLevels.number_for(world.level.id)
+	if map < OePortals.HUB:
+		world.player.furthest_map = maxi(world.player.furthest_map, map)
 	OePortals.light(world)
 
 
@@ -435,17 +583,23 @@ func resolve(
 	target: Fighter,
 	distance: int,
 	by_player: bool,
+	percent := 100,
 ) -> Array[int]:
-	if world.rng.randi_range(0, 255) > hit_value(record, attacker, target, distance):
+	# A spell never misses.
+	if not is_spell(record) and world.rng.randi_range(0, 255) > hit_value(record, attacker, target, distance):
 		return [WorldEvent.AttackResult.MISS, 0]
 	var critical := world.rng.randi_range(0, 255) < critical_value(attacker, target, by_player, difficulty)
-	var base := record.max_damage * 2 if critical else world.rng.randi_range(record.min_damage, record.max_damage)
+	var base := record.max_damage * 2
+	if not critical:
+		base = least_damage(record, difficulty)
+		if record.max_damage > base: # the most itself is never rolled
+			base += world.rng.randi_range(0, 255) % (record.max_damage - base)
 	var result := WorldEvent.AttackResult.CRITICAL if critical else WorldEvent.AttackResult.HIT
-	return [result, damage_for(base, attacker, record, difficulty)]
+	return [result, damage_for(base, attacker, record, difficulty, percent, critical)]
 
 
 func player_target(world: GridWorld) -> int:
-	var record: AttackRecord = records.get(record_number(world.player.weapon))
+	var record := player_record(world)
 	var reach := 1 if record == null else maxi(record.max_range, 1)
 	if world.player.weapon == WAND:
 		reach = LevelData.SIZE # the wand reaches past its range
@@ -482,14 +636,25 @@ func player_attacks(world: GridWorld, target: int) -> bool:
 		world.break_thing(target, world.player_tile) # one blow
 		OeItemRules.loot(world, Vector2i(world.level.things[target].position.floor()), items)
 		return true
-	var record: AttackRecord = records.get(record_number(world.player.weapon))
+	if _spell < 0 and _family(world, target) == MIMIC_FAMILY and not world.is_awake(target) \
+			and world.thing_tile(target) == world.player_tile + GridDir.offset(world.player_facing):
+		_reveal_mimic(world, target)
+		return true
+	var record := player_record(world)
 	var monster := world.fighter(target)
 	if record == null or monster == null or not _spend_attack_ammo(world, record):
 		return false
 	var tile := world.thing_tile(target)
 	world.wake_monster(target, world.player_tile) # a hit wakes it
+	world.player.fought_turn = world.player.turns
 	var distance := absi(tile.x - world.player_tile.x) + absi(tile.y - world.player_tile.y)
-	var outcome := resolve(world, record, world.player, monster, distance, true)
+	var percent := family_percent(
+		_family(world, target),
+		world.player.weapon,
+		record.attack_class,
+		world.monster_flags(target),
+	)
+	var outcome := resolve(world, record, world.player, monster, distance, true, percent)
 	if outcome[0] == WorldEvent.AttackResult.MISS:
 		_weapon_used(world, _landing_beyond(world, tile), false, true)
 	else:
@@ -508,6 +673,14 @@ func player_attacks(world: GridWorld, target: int) -> bool:
 			world.emit(OeMonsterPoses.event(target, tile, OeMonsterPoses.hurt()))
 		_damage_monster(world, target, outcome[1], tile)
 	return true
+
+
+func _reveal_mimic(world: GridWorld, index: int) -> void:
+	world.wake_monster(index, world.player_tile)
+	world.emit(WorldEvent.scripted(WorldEvent.Kind.CODE_MESSAGE, world.player_tile, MIMIC_NOTICE))
+	var shake := WorldEvent.scripted(WorldEvent.Kind.SHAKE, world.player_tile, MIMIC_SHAKE)
+	shake.duration_ms = MIMIC_SHAKE_MS
+	world.emit(shake)
 
 
 ## An unkillable monster keeps 1 health; the fleeing boss's first fall below
@@ -579,13 +752,46 @@ func player_attacks_empty(world: GridWorld) -> bool:
 	if world.player.weapon == WAND and aims_at_gaya(world):
 		world.emit(WorldEvent.scripted(WorldEvent.Kind.CODE_DIALOG, world.player_tile, GAYA_REFUSAL, WAND_STYLE))
 		return false
-	var record: AttackRecord = records.get(record_number(world.player.weapon))
+	var record := player_record(world)
 	var fires_empty := world.player.weapon in [WAND, CROSSBOW]
 	if record != null and (fires_empty or (record.max_range <= 1 and record.ammo_kind <= 0)):
 		if not _spend_attack_ammo(world, record):
 			return false
 		_weapon_used(world, empty_landing(world))
+		_notice_low_ammo(world, record)
 	return true
+
+
+## The spells the player knows, in order.
+static func known_spells(world: GridWorld) -> Array[int]:
+	var known: Array[int] = []
+	for key in world.inventory.keys():
+		if key >> 8 == OeItemRules.WAND_SPELL:
+			known.append(key & 0xFF)
+	known.sort()
+	return known
+
+
+## The record of a spell the player could cast with enough charge: known, with the wand in hand.
+func spell_record(world: GridWorld, spell: int) -> AttackRecord:
+	if world.player.weapon != WAND or spell not in known_spells(world):
+		return null
+	return records.get(FIRST_SPELL_RECORD + spell)
+
+
+func can_afford(world: GridWorld, record: AttackRecord) -> bool:
+	return world.inventory.count(AMMO_ITEM, record.ammo_kind) >= record.ammo_per_attack
+
+
+## A spell is a wand attack with the spell's own record.
+func cast_spell(world: GridWorld, spell: int) -> bool:
+	if spell_record(world, spell) == null:
+		return false
+	_spell = spell
+	var target := player_target(world)
+	var acted := player_attacks(world, target) if target >= 0 else player_attacks_empty(world)
+	_spell = -1
+	return acted
 
 
 ## In the hub, facing south down Gaya's lines of sight (column 11 from row 11,
@@ -623,15 +829,24 @@ static func _landing_beyond(world: GridWorld, from: Vector2i) -> Vector2:
 func _spend_attack_ammo(world: GridWorld, record: AttackRecord) -> bool:
 	if record.ammo_kind <= 0:
 		return true
-	if world.inventory.count(AMMO_ITEM, record.ammo_kind) < record.ammo_per_attack:
+	if not can_afford(world, record):
 		world.emit(WorldEvent.scripted(WorldEvent.Kind.ATTACK_REFUSED, world.player_tile, record.ammo_kind))
 		return false
 	world.inventory.take(AMMO_ITEM, record.ammo_kind, record.ammo_per_attack)
 	return true
 
 
+## Only a shot at no monster tells how few are left.
+func _notice_low_ammo(world: GridWorld, record: AttackRecord) -> void:
+	if record.ammo_kind <= 0 or record.ammo_per_attack <= 0:
+		return
+	var shots := world.inventory.count(AMMO_ITEM, record.ammo_kind) / record.ammo_per_attack
+	if shots < LOW_AMMO_SHOTS:
+		world.emit(WorldEvent.scripted(WorldEvent.Kind.CODE_MESSAGE, world.player_tile, LAST_SHOT_NOTICE + shots))
+
+
 ## `landing`: where the use lands, in tiles, carried in the event's
-## target; a miss sets the event's detail to 1.
+## target; a miss sets the event's detail to 1; a spell's class is in its frames.
 func _weapon_used(world: GridWorld, landing: Vector2, breaks_target := false, missed := false) -> void:
 	var weapon := world.player.weapon
 	world.player.count_use(&"weapon_uses", weapon)
@@ -639,9 +854,12 @@ func _weapon_used(world: GridWorld, landing: Vector2, breaks_target := false, mi
 		var cue: int = sounds.weapon_attacks.get(weapon, -1)
 		if breaks_target:
 			cue = sounds.weapon_breaks.get(weapon, cue)
-		_emit_sound(world, world.player_tile, cue)
+		if _spell < 0: # a spell's sound starts before the cast
+			_emit_sound(world, world.player_tile, cue)
 	var used := WorldEvent.scripted(WorldEvent.Kind.WEAPON_USED, world.player_tile, weapon, 1 if missed else 0)
 	used.target = Vector3(landing.x, landing.y, 0.0)
+	if _spell >= 0:
+		used.frames = PackedInt32Array([player_record(world).attack_class])
 	world.emit(used)
 
 
@@ -800,6 +1018,7 @@ func monsters_act(world: GridWorld) -> void:
 			WorldEvent.scripted(WorldEvent.Kind.CODE_MESSAGE, world.player_tile, items.poison.damage_notice, poison)
 		)
 		world.hurt_player(poison, true)
+	_recharge_wand(world)
 	var regenerated := OeRings.regenerate(world, items) if world.player.is_alive() else 0
 	if regenerated > 0:
 		world.emit(WorldEvent.scripted(WorldEvent.Kind.HEALED, world.player_tile, regenerated, -1))
@@ -864,6 +1083,23 @@ func monsters_act(world: GridWorld) -> void:
 		_monster_attacks(world, index, tile, record, _clear_line(world, tile, world.player_tile))
 		if entry.size() > 2 and entry[2] and world.is_living_monster(index):
 			OeMonsterMoves.step_off(world, index, world.thing_tile(index))
+
+
+## The wand slowly regains charge, more on later maps.
+func _recharge_wand(world: GridWorld) -> void:
+	var player := world.player
+	if player.fought_turn >= 0 and player.turns - player.fought_turn >= FIGHT_TURNS:
+		player.fought_turn = -1
+		player.recharged_turn = player.turns
+	var held := player.weapon in HELD_RECHARGE_WEAPONS
+	if held and player.fought_turn >= 0:
+		return
+	if player.turns - player.recharged_turn < (HELD_RECHARGE_TURNS if held else RECHARGE_TURNS):
+		return
+	var gain := maxi(OeLevels.number_for(world.level.id), 0) / 2 + (2 if held else 1)
+	if items != null and items.crystal != null:
+		OeItemRules.add_charge(world, items.crystal, gain)
+	player.recharged_turn = player.turns
 
 
 ## A slime may go for the nearest corpse in sight and eat it once on its tile.
@@ -955,6 +1191,7 @@ func _monster_attacks(
 	leaped := false,
 ) -> void:
 	var monster := world.fighter(index)
+	world.player.fought_turn = world.player.turns
 	world.emit(
 		OeMonsterPoses.event(index, tile, OeMonsterPoses.attack(record, monster.attacks, _family(world, index), leaped))
 	)

@@ -21,12 +21,12 @@ static func supports(rules: OeCombatRules, offer: ItemRuleData.ShopOffer) -> boo
 		OeRings.RING_ITEM:
 			return OeRings.is_supported(rules.items, offer.parameter)
 		OeCombatRules.WEAPON_ITEM:
-			return rules.records.has(OeCombatRules.record_number(offer.parameter))
+			return rules.records.has(offer.parameter)
 		OeCombatRules.AMMO_ITEM:
 			for number in rules.records:
 				var record := rules.records[number]
 				if (
-					(number < OeCombatRules.FIRST_MONSTER_ATTACK or number == OeCombatRules.WAND_LEVEL_1_RECORD) \
+					(number < OeCombatRules.FIRST_MONSTER_ATTACK or number == OeCombatRules.WAND_FIRST_RECORD) \
 							and record.ammo_kind == offer.parameter
 					and record.ammo_per_attack > 0
 				):

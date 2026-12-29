@@ -21,6 +21,7 @@ const WEAPON_ATTACKS: PackedInt32Array = [
 	0x0201E900,
 ]
 const WEAPON_BREAKS: Dictionary[int, int] = { 1: 0x0201E7BC, 2: 0x0201E800, 3: 0x0201E83C }
+const SPELL_CASTS: PackedInt32Array = [0x0201D954, 0x0201D918, 0x0201D8DC, 0x0201D998]
 const PICKUPS_BY_KIND: Dictionary[int, int] = { 0: 0x02024DF8, 3: 0x020251B0, 4: 0x02024F68, 5: 0x02025084 }
 
 
@@ -61,6 +62,12 @@ static func read(arm9: PackedByteArray, load_address: int) -> DecodeResult:
 	cues.code_wrong = _operand(arm9, load_address, 0x020171C4)
 	cues.code_right_ms = _sum(arm9, load_address, [0x0201717C, 0x02017180])
 	cues.code_wrong_ms = _sum(arm9, load_address, [0x020171A8, 0x020171AC])
+	cues.spell_chosen = _operand(arm9, load_address, 0x020692BC)
+	cues.spell_wrong = _operand(arm9, load_address, 0x020692FC)
+	cues.spell_rune = _operand(arm9, load_address, 0x02069364)
+	cues.spell_ready = _operand(arm9, load_address, 0x020693A4)
+	for spell in SPELL_CASTS.size():
+		cues.spell_casts[spell] = _operand(arm9, load_address, SPELL_CASTS[spell])
 	cues.secret_discovery = PackedInt32Array(
 		[_operand(arm9, load_address, 0x020513CC), _operand(arm9, load_address, 0x020513EC)]
 	)

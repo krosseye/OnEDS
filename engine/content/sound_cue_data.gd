@@ -43,5 +43,12 @@ var code_right := -1
 var code_wrong := -1
 var code_right_ms := -1
 var code_wrong_ms := -1
+## The spell circle: a spell chosen, the right rune, the last one, a wrong one;
+## and each spell's cast.
+var spell_chosen := -1
+var spell_rune := -1
+var spell_ready := -1
+var spell_wrong := -1
+var spell_casts: Dictionary[int, int] = { }
 ## A sconce put out.
 var sconce_out := -1

@@ -191,7 +191,7 @@ static func equipment_lines(world: GridWorld) -> PackedStringArray:
 		str(world.level.item_names.get(key, TranslationServer.translate("Weapon %d") % weapon))
 	)
 	var rules := world.turn_rules as OeCombatRules
-	var record: AttackRecord = rules.records.get(OeCombatRules.record_number(weapon)) if rules != null else null
+	var record: AttackRecord = rules.player_record(world) if rules != null else null
 	var ammo_kind := OeCombatRules.WAND_CHARGE if weapon == OeCombatRules.WAND else 0
 	if record != null:
 		ammo_kind = record.ammo_kind

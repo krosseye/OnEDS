@@ -38,6 +38,22 @@ func test_reads_fields_by_position() -> void:
 	assert_eq([record.protection_scale, record.attack_class, record.strikes, record.unknown_1e], [0, 5, 1, 30])
 
 
+## The spells' addresses are constants stored after the code, and a halfword
+## store on the way leaves the registers as they are.
+func test_follows_a_stored_address_past_a_halfword_store() -> void:
+	var code: Array[int] = []
+	_call(code, 0, [80, 80, 0, 2, 256, 1, 35, 0, 30, 1, 30])
+	code[code.size() - 6] = 0xE1C130B0 # strh r3, [r1]
+	code[code.size() - 5] = 0xE59F000C # ldr r0, [pc, #12]: the word after the call
+	code.append(TABLE + 2 * 36)
+	var end := LOAD + (code.size() - 1) * 4
+	var result := DsAttackRecords.read_range(B.words(code, INIT - LOAD + 4), LOAD, LOAD, end, INIT, TABLE, 57)
+	assert_true(result.ok, result.error)
+	if result.ok:
+		assert_eq(result.value.keys(), [59])
+		assert_eq((result.value[59] as AttackRecord).ammo_per_attack, 35)
+
+
 func test_rejects_an_address_between_records() -> void:
 	var code: Array[int] = []
 	_call(code, 1, [1, 1, 0, 1, 1, 0, 0, 0, 0, 1, 1])

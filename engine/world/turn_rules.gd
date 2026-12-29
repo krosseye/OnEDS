@@ -45,6 +45,11 @@ func next_weapon(_world: GridWorld) -> void:
 	pass
 
 
+## The player casts `spell`; true when it takes a turn.
+func cast_spell(_world: GridWorld, _spell: int) -> bool:
+	return false
+
+
 ## `detail` is the SHOP_BUY command's, defined by the game's rules.
 func shop_buy(_world: GridWorld, _detail: int) -> void:
 	pass
@@ -53,6 +58,11 @@ func shop_buy(_world: GridWorld, _detail: int) -> void:
 ## A monster's health reached 0 (after its death is shown); `fighter` holds
 ## its numbers at death.
 func monster_died(_world: GridWorld, _index: int, _fighter: Fighter) -> void:
+	pass
+
+
+## A sleeping monster woke.
+func monster_woke(_world: GridWorld, _index: int) -> void:
 	pass
 
 

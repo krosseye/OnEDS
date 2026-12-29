@@ -59,6 +59,9 @@ var held_weapon_action_images: Dictionary[int, Image] = { }
 ## Runtime-only images of the wand's cast: the flying orb and where it lands.
 var cast_orb_image: Image
 var cast_burst_image: Image
+## The same for the wand's spells, by attack class.
+var spell_orb_images: Dictionary[int, Image] = { }
+var spell_burst_images: Dictionary[int, Image] = { }
 ## Runtime-only particles: the atlas, its cells, the emitters by id.
 var particle_atlas: Image
 var particle_cells: Array[Rect2i] = []

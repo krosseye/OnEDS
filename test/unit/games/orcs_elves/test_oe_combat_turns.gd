@@ -567,10 +567,11 @@ func test_use_script_takes_priority_over_empty_swing() -> void:
 
 
 func _equip_charged_wand(world: GridWorld) -> void:
-	var cast := _record(OeCombatRules.WAND_LEVEL_1_RECORD, 10, 0, 0, 3)
+	var cast := _record(OeCombatRules.WAND_FIRST_RECORD, 10, 0, 0, 3)
 	cast.ammo_kind = OeCombatRules.WAND_CHARGE
 	cast.ammo_per_attack = 1
 	(world.turn_rules as OeCombatRules).records[cast.number] = cast
+	(world.turn_rules as OeCombatRules).records[OeCombatRules.WAND_HUB_RECORD] = cast
 	world.player.weapon = OeCombatRules.WAND
 	world.inventory.add(OeCombatRules.AMMO_ITEM, cast.ammo_kind, 1)
 
@@ -623,6 +624,161 @@ func test_wand_refuses_toward_gaya_without_charge_or_turn() -> void:
 		if case[1]:
 			assert_eq([lines[0].value, lines[0].detail], [OeCombatRules.GAYA_REFUSAL, OeCombatRules.WAND_STYLE])
 			assert_eq(world.inventory.count(OeCombatRules.AMMO_ITEM, OeCombatRules.WAND_CHARGE), 1, "no charge spent")
+
+
+func test_the_wand_grows_with_the_furthest_map() -> void:
+	var world := _world(Vector2i(5, 2), 500)
+	var rules := world.turn_rules as OeCombatRules
+	for number: int in [45, 47, OeCombatRules.WAND_HUB_RECORD]:
+		rules.records[number] = _record(number, number, 256, 0, 2)
+	world.player.weapon = OeCombatRules.WAND
+	assert_eq(rules.player_record(world).number, 45)
+	world.level.id = "m03"
+	rules.level_started(world)
+	assert_eq(rules.player_record(world).number, 47)
+	world.level.id = "m01"
+	rules.level_started(world)
+	assert_eq(rules.player_record(world).number, 47, "going back keeps it")
+	world.level.id = "hub"
+	rules.level_started(world)
+	assert_eq(rules.player_record(world).number, OeCombatRules.WAND_HUB_RECORD, "its best in the hub")
+	assert_eq(world.player.furthest_map, 2, "which is no step of the story")
+
+
+## A world on m03 whose wand holds up to 36, with `charge` in it and lightning known.
+func _spell_world(at: Vector2i, charge: int) -> GridWorld:
+	var world := _world(at, 500)
+	world.level.id = "m03"
+	world.player.furthest_map = 2
+	world.player.weapon = OeCombatRules.WAND
+	var rules := world.turn_rules as OeCombatRules
+	rules.items = ItemRuleData.new()
+	rules.items.crystal = ItemRuleData.Crystal.new()
+	rules.items.crystal.charge_capacity = 10
+	rules.items.crystal.charge_capacity_step = 13
+	rules.items.crystal.refill_map = OePortals.HUB
+	var lightning := _record(OeCombatRules.FIRST_SPELL_RECORD + 2, 80, 0, 0, 2) # a hit value that would always miss
+	lightning.ammo_kind = OeCombatRules.WAND_CHARGE
+	lightning.ammo_per_attack = 35
+	lightning.attack_class = 30
+	lightning.runes = PackedByteArray([3, 1, 0, 2])
+	rules.records[lightning.number] = lightning
+	world.inventory.add(OeItemRules.WAND_SPELL, 2, 1)
+	world.inventory.add(OeCombatRules.AMMO_ITEM, OeCombatRules.WAND_CHARGE, charge)
+	return world
+
+
+func _charge(world: GridWorld) -> int:
+	return world.inventory.count(OeCombatRules.AMMO_ITEM, OeCombatRules.WAND_CHARGE)
+
+
+func test_a_spell_always_hits_for_its_own_damage_and_cost() -> void:
+	var world := _spell_world(Vector2i(4, 2), 36)
+	world.player.strength = 60
+	world.player.accuracy = 0 # no critical but the 1 in 256
+	var events := world.apply(WorldCommand.Kind.CAST_SPELL, 2)
+	var hit := W.of_kind(events, WorldEvent.Kind.ATTACKED)[0]
+	assert_eq([hit.facing, hit.detail], [WorldEvent.AttackResult.HIT, 80], "strength adds nothing")
+	assert_eq(_charge(world), 1)
+	assert_eq(W.of_kind(events, WorldEvent.Kind.WEAPON_USED)[0].frames, PackedInt32Array([30]))
+	assert_eq(W.values(events, WorldEvent.Kind.CODE_MESSAGE), [], "no count of shots left at a monster")
+	assert_eq(world.player.turns, 1)
+	world.apply(WorldCommand.Kind.CAST_SPELL, 2)
+	assert_eq([_charge(world), world.player.turns], [1, 1], "too little charge: no cast, no turn")
+
+
+func test_a_spell_strikes_a_mimic_without_revealing_it_first() -> void:
+	var world := _spell_world(Vector2i(3, 2), 36)
+	world.sleep_monster(0)
+	world.level.things[0].stats.family = OeCombatRules.MIMIC_FAMILY
+	var events := world.apply(WorldCommand.Kind.CAST_SPELL, 2)
+	assert_eq(W.values(events, WorldEvent.Kind.ATTACKED)[0], 0)
+	assert_true(world.is_awake(0))
+
+
+func test_a_spell_needs_the_wand_in_hand_and_to_be_known() -> void:
+	var world := _spell_world(Vector2i(4, 2), 36)
+	world.apply(WorldCommand.Kind.CAST_SPELL, 0)
+	world.player.weapon = OeCombatRules.SWORD
+	world.apply(WorldCommand.Kind.CAST_SPELL, 2)
+	assert_eq([_charge(world), world.player.turns], [36, 0])
+
+
+func test_a_spell_cast_into_empty_space_spends_its_cost() -> void:
+	var world := _spell_world(Vector2i(20, 20), 36)
+	var events := world.apply(WorldCommand.Kind.CAST_SPELL, 2)
+	assert_eq(W.of_kind(events, WorldEvent.Kind.WEAPON_USED).size(), 1)
+	assert_eq(W.values(events, WorldEvent.Kind.CODE_MESSAGE), [OeCombatRules.LAST_SHOT_NOTICE])
+	assert_eq([_charge(world), world.player.turns], [1, 1])
+
+
+func test_the_wand_recharges_faster_when_it_is_not_in_hand() -> void:
+	var world := _spell_world(Vector2i(20, 20), 0)
+	world.player.weapon = OeCombatRules.SWORD
+	var charges := func(turns: int) -> Array:
+		var seen := []
+		for i in turns:
+			world.apply(WorldCommand.Kind.PASS_TURN)
+			seen.append(_charge(world))
+		return seen
+	assert_eq(charges.call(4), [0, 2, 2, 4], "m03: 2 every second turn")
+	world.player.weapon = OeCombatRules.WAND
+	assert_eq(charges.call(7), [4, 4, 4, 4, 4, 4, 7], "in hand: 3 every seventh")
+	world.player.fought_turn = world.player.turns
+	assert_eq(charges.call(10).back(), 7, "a fight holds it back until 4 turns after the last blow")
+	assert_eq(charges.call(1), [10])
+	world.inventory.add(OeCombatRules.AMMO_ITEM, OeCombatRules.WAND_CHARGE, 25)
+	world.player.weapon = OeCombatRules.SWORD
+	assert_eq(charges.call(2).back(), 36, "no more than the wand holds")
+
+
+func test_attacking_a_monster_marks_the_fight() -> void:
+	var world := _spell_world(Vector2i(4, 2), 36) # too far for it to strike back
+	assert_eq(world.player.fought_turn, -1)
+	world.apply(WorldCommand.Kind.CAST_SPELL, 2)
+	assert_eq(world.player.fought_turn, 0)
+
+
+func test_a_monsters_attacks_hold_back_the_recharge() -> void:
+	var world := _spell_world(Vector2i(3, 2), 0)
+	world.player.max_health = 9999
+	world.player.health = 9999
+	for i in 14:
+		assert_eq(W.of_kind(world.apply(WorldCommand.Kind.PASS_TURN), WorldEvent.Kind.ATTACKED).size(), 1)
+	assert_eq(_charge(world), 0, "the player never struck back")
+
+
+func test_the_most_damage_is_never_rolled() -> void:
+	var world := _world(Vector2i(3, 2), 500)
+	var rules := world.turn_rules as OeCombatRules
+	var record := _record(1, 10, 256, 0, 1)
+	record.max_damage = 12
+	var seen := { }
+	for i in 200:
+		var rolled := rules.resolve(world, record, world.player, world.fighter(0), 1, true)
+		if rolled[0] == WorldEvent.AttackResult.HIT:
+			seen[rolled[1]] = true
+	var values := seen.keys()
+	values.sort()
+	assert_eq(values, [10, 11])
+
+
+func test_the_first_use_on_a_mimic_only_reveals_it() -> void:
+	var world := _world(Vector2i(3, 2), 500)
+	world.sleep_monster(0)
+	world.level.things[0].stats.family = OeCombatRules.MIMIC_FAMILY
+	world.set_monster_flags(0, OeCombatRules.WAKE_SCRIPT_FLAG)
+	var message := ScriptCommand.make(OeScriptHandler.Op.MESSAGE, 7, ScriptTrigger.USE_ANY, 1, true)
+	world.level.scripts.append(TileScript.make(Vector2i(3, 2), [message]))
+	world.scripts = ScriptRunner.new(world.level.scripts, OeScriptHandler.new())
+	var events := world.apply(WorldCommand.Kind.USE)
+	assert_eq(W.values(events, WorldEvent.Kind.CODE_MESSAGE), [OeCombatRules.MIMIC_NOTICE])
+	assert_eq(world.monster_stat(0, CombatStats.Stat.HEALTH), 500, "not struck")
+	assert_eq(W.values(events, WorldEvent.Kind.MESSAGE), [7], "its tile's script runs as it wakes")
+	assert_eq(world.monster_flags(0), 0, "only once")
+	assert_eq(W.values(events, WorldEvent.Kind.ATTACKED), [-1], "it bites back at once")
+	events = world.apply(WorldCommand.Kind.USE)
+	assert_eq(W.values(events, WorldEvent.Kind.ATTACKED), [0, -1], "the next use strikes it")
 
 
 func test_new_kit() -> void:

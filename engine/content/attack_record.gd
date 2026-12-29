@@ -18,3 +18,5 @@ extends Resource
 @export var protection_scale: int
 @export var attack_class: int
 @export var unknown_1e: int
+## A wand spell's runes in casting order: 0 up, 1 down, 2 left, 3 right.
+@export var runes: PackedByteArray

@@ -21,4 +21,5 @@ enum Kind {
 	PREVIOUS_POTION,
 	DRINK_SELECTED,
 	SHOP_BUY,
+	CAST_SPELL, ## detail = the spell
 }

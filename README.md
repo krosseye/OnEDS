@@ -34,7 +34,7 @@ Every language on the ROM loads and can be selected, but only English is current
 
 - **The game cannot be reliably finished yet.** Levels after `m03` load, but some script effects and boss rules are missing, and the ending is not implemented.
 - **Combat is close, not exact.** Hit and critical chances are not fully confirmed, and some monsters and bosses lack their special behaviour, so fights can be easier or harder than they should be.
-- **Wand spells** can be learnt but not cast, and wand upgrades have no effect.
+- **Wand spells** hit only their target: Force and Fire do not reach nearby enemies, Fire does not keep burning, and Stun does not stun.
 - **The Invisibility potion** cannot be used yet.
 - **Some sounds are missing,** mainly creature and timed ambient sounds.
 - **Visual differences:** some areas are lit differently, and a few walls in later levels can only be seen from one side.

@@ -175,6 +175,8 @@ func copy_level_state() -> GridWorld:
 	data.held_weapon_action_images = level.held_weapon_action_images
 	data.cast_orb_image = level.cast_orb_image
 	data.cast_burst_image = level.cast_burst_image
+	data.spell_orb_images = level.spell_orb_images
+	data.spell_burst_images = level.spell_burst_images
 	data.things = level.things.duplicate()
 	var paths: Array[CameraPath] = []
 	for path in level.camera_paths:
@@ -356,6 +358,7 @@ func apply(command: WorldCommand.Kind, detail := 0) -> Array[WorldEvent]:
 			WorldCommand.Kind.PASS_TURN,
 			WorldCommand.Kind.DRINK,
 			WorldCommand.Kind.DRINK_SELECTED,
+			WorldCommand.Kind.CAST_SPELL,
 		]
 	):
 		return _events
@@ -408,6 +411,9 @@ func apply(command: WorldCommand.Kind, detail := 0) -> Array[WorldEvent]:
 					interacted = turn_rules.use_ahead(self, target)
 				if interacted or turn_rules.player_attacks_empty(self):
 					_take_turn()
+		WorldCommand.Kind.CAST_SPELL:
+			if turn_rules.cast_spell(self, detail):
+				_take_turn()
 		WorldCommand.Kind.NEXT_WEAPON:
 			turn_rules.next_weapon(self)
 		WorldCommand.Kind.START:
@@ -1147,6 +1153,7 @@ func wake_monster(index: int, at: Vector2i) -> bool:
 	if is_monster(index) and not _awake.has(index):
 		_awake[index] = true
 		emit(WorldEvent.scripted(WorldEvent.Kind.MONSTER_WOKE, at, index))
+		turn_rules.monster_woke(self, index)
 	return true
 
 

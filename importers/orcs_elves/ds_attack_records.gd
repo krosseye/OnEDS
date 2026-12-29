@@ -6,6 +6,9 @@ extends RefCounted
 const RECORD_SIZE := 36
 const FAMILIES := 22
 const BYTES_PER_TIER := 3
+## The wand's spells have a table of their own; here they follow the last record.
+const FIRST_SPELL := 57
+const SPELLS := 4
 
 const KNOWN_CODE: Dictionary[String, Dictionary] = {
 	"8e29f3bc68f1a8c002e2b5d767bbf626b71a20520057cf30f9477ad75feceea7": {
@@ -14,6 +17,10 @@ const KNOWN_CODE: Dictionary[String, Dictionary] = {
 		"initialiser": 0x02024104,
 		"table_offset": 0xC8,
 		"family_attacks": 0x0206B138,
+		"spells_start": 0x020696A4,
+		"spells_end": 0x0206982C,
+		"spells": 0x02093C38,
+		"runes": 0x0206BD1E,
 	},
 }
 
@@ -29,7 +36,25 @@ static func read(arm9: PackedByteArray, load_address: int) -> DecodeResult:
 	var end: int = code["end"]
 	var initialiser: int = code["initialiser"]
 	var table_offset: int = code["table_offset"]
-	return read_range(arm9, load_address, start, end, initialiser, table_offset)
+	var result := read_range(arm9, load_address, start, end, initialiser, table_offset)
+	if not result.ok:
+		return result
+	start = code["spells_start"]
+	end = code["spells_end"]
+	table_offset = code["spells"]
+	var spells := read_range(arm9, load_address, start, end, initialiser, table_offset, FIRST_SPELL)
+	if not spells.ok:
+		return spells
+	var records: Dictionary[int, AttackRecord] = result.value
+	var spell_records: Dictionary[int, AttackRecord] = spells.value
+	var runes: int = code["runes"]
+	for spell in SPELLS:
+		var at := runes - load_address + spell * RECORD_SIZE
+		if not spell_records.has(FIRST_SPELL + spell) or at < 0 or at + 4 > arm9.size():
+			return DecodeResult.failure("attack records: spell %d is missing" % spell)
+		spell_records[FIRST_SPELL + spell].runes = arm9.slice(at, at + 4)
+	records.merge(spell_records)
+	return DecodeResult.success_value(records)
 
 
 static func read_range(
@@ -39,6 +64,7 @@ static func read_range(
 	end: int,
 	initialiser: int,
 	table_offset: int,
+	first_number := 0,
 ) -> DecodeResult:
 	var walked := ArmConstantCalls.walk(arm9, load_address, start, end, initialiser)
 	if not walked.ok:
@@ -52,7 +78,7 @@ static func read_range(
 		if offset < 0 or offset % RECORD_SIZE != 0:
 			return DecodeResult.failure("attack records: call at 0x%08X is not on a record" % found.address)
 		var record := AttackRecord.new()
-		record.number = offset / RECORD_SIZE
+		record.number = first_number + offset / RECORD_SIZE
 		record.min_damage = v[1]
 		record.max_damage = v[2]
 		record.min_range = v[3] & 0xFF
