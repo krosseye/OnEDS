@@ -4,6 +4,7 @@ extends Control
 
 signal file_chosen(path: String)
 
+const InputPrompts := preload("res://presentation/input/input_prompts.gd")
 const EXTENSION := "nds"
 
 var _problem: Label
@@ -76,7 +77,6 @@ func _init() -> void:
 	_dialog = FileDialog.new()
 	_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	_dialog.use_native_dialog = true
 	_dialog.filters = PackedStringArray(["*.%s ; Nintendo DS ROM" % EXTENSION])
 	_dialog.file_selected.connect(_choose_path)
 	add_child(_dialog)
@@ -105,6 +105,8 @@ func set_busy(busy: bool) -> void:
 
 
 func _open_dialog() -> void:
+	# A gamepad can't drive the system's file dialog, but can drive Godot's.
+	_dialog.use_native_dialog = InputPrompts.device == InputPrompts.Device.KEYBOARD
 	_dialog.popup_centered_ratio()
 
 

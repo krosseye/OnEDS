@@ -10,7 +10,8 @@ var _rom_error := ""
 var _levels: Dictionary[String, DecodeResult] = { }
 
 
-func should_skip_script() -> Variant:
+# No return type: once Godot has inferred the parent's as bool, "-> Variant" fails to parse.
+func should_skip_script():
 	if OS.get_environment(ENV_VAR).is_empty():
 		return "Set %s to your DS ROM to run" % ENV_VAR
 	return false

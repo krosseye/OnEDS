@@ -16,10 +16,9 @@ signal setting_chosen(setting: int)
 const GameText := preload("res://presentation/text/game_text.gd")
 const HelpPages := preload("res://presentation/text/help_pages.gd")
 const InputPrompts := preload("res://presentation/input/input_prompts.gd")
+const GameActions := preload("res://presentation/input/game_actions.gd")
 ## Height of the scrolling Help and Status sheet.
 const SHEET_HEIGHT := 340
-## How far one up or down press scrolls the sheet.
-const SHEET_STEP := 48
 
 ## The original's pictures filled the screen, black round the scroll; in a
 ## card that black reads as a pasted box. Near-black reached from the border
@@ -514,13 +513,19 @@ func _open_sheet() -> void:
 	_button(_menu(21, "Back"), cancel, true)
 
 
-## Up and down scroll a Help page or the Status sheet; its only button is Back.
+## Held up or down scrolls a Help page or the Status sheet; its only button is Back.
+func _process(delta: float) -> void:
+	if _sheet.visible:
+		_sheet.get_v_scroll_bar().value += Input.get_axis(&"ui_up", &"ui_down") * GameActions.SCROLL_SPEED * delta
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _page == Page.GALLERY:
 		var turn := 0
-		if event.is_action_pressed(&"ui_left"):
+		# One push of the stick sends many events; only the one that crosses into the action turns a page.
+		if Input.is_action_just_pressed_by_event(&"ui_left", event):
 			turn = -1
-		elif event.is_action_pressed(&"ui_right"):
+		elif Input.is_action_just_pressed_by_event(&"ui_right", event):
 			turn = 1
 		if turn != 0:
 			_page_gallery(turn)
@@ -529,11 +534,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _sheet.visible:
 		return
 	var step := 0
-	if event.is_action_pressed(&"ui_up"):
-		step = -SHEET_STEP
-	elif event.is_action_pressed(&"ui_down"):
-		step = SHEET_STEP
-	elif event.is_action_pressed(&"ui_page_up"):
+	if event.is_action_pressed(&"ui_page_up"):
 		step = -SHEET_HEIGHT
 	elif event.is_action_pressed(&"ui_page_down"):
 		step = SHEET_HEIGHT

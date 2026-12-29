@@ -106,3 +106,22 @@ func test_a_choice_reports_its_value_and_restore_defaults_leaves_it() -> void:
 	choice.select(1)
 	panel.restore_defaults()
 	assert_eq(choice.selected, 1, "not reset")
+
+
+func test_the_list_scrolls_to_the_focused_setting() -> void:
+	var items := []
+	for i in 30:
+		items.append({ "section": "s", "key": "k%d" % i, "label": "L", "kind": "toggle", "default": false })
+	var panel := SettingsPanel.new([{ "title": "T", "items": items }], { })
+	panel.size = Vector2(500, 300)
+	add_child_autofree(panel)
+	await wait_process_frames(2)
+	var scroll: ScrollContainer = panel.find_children("*", "ScrollContainer", true, false)[0]
+	assert_eq(scroll.scroll_vertical, 0, "opens at the first heading")
+	var last := panel.control_for("s", "k29")
+	last.grab_focus()
+	await wait_process_frames(2)
+	assert_true(panel.get_global_rect().encloses(last.get_global_rect()))
+	panel.control_for("s", "k0").grab_focus()
+	await wait_process_frames(2)
+	assert_eq(scroll.scroll_vertical, 0, "back up to the first heading")

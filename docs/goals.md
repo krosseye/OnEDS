@@ -39,7 +39,8 @@ that feels like the DS original. It uses our own UI art (the *modern* theme).
   panels. A panel reacts to world events and never positions itself.
 - **Layouts** place panels. The single-screen layout is the only one built.
 - **Themes** style panels. The modern theme is the only one built.
-- **Input.** Every action has a gamepad and keyboard binding.
+- **Input.** Every action has a gamepad and keyboard binding, and every screen
+  can be used, and scrolled, with a gamepad alone or with keyboard and mouse.
 
 ## Stretch goals
 

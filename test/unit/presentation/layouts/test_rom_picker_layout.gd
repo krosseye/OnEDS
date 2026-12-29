@@ -2,6 +2,7 @@ extends GutTest
 ## The ROM picker layout: dropped files, problems and the busy state.
 
 const RomPickerLayout := preload("res://presentation/layouts/rom_picker_layout.gd")
+const InputPrompts := preload("res://presentation/input/input_prompts.gd")
 
 
 func _panel() -> RomPickerLayout:
@@ -41,3 +42,14 @@ func test_a_problem_shows_and_wakes_the_buttons() -> void:
 	assert_false(panel._choose.disabled)
 	panel.show_problem("")
 	assert_false(panel._problem.visible)
+
+
+func test_a_gamepad_gets_the_file_dialog_it_can_drive() -> void:
+	var panel := _panel()
+	var before := InputPrompts.device
+	for device: InputPrompts.Device in [InputPrompts.Device.KEYBOARD, InputPrompts.Device.GAMEPAD]:
+		InputPrompts.device = device
+		panel._open_dialog()
+		assert_eq(panel._dialog.use_native_dialog, device == InputPrompts.Device.KEYBOARD)
+		panel._dialog.hide()
+	InputPrompts.device = before

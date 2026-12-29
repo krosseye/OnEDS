@@ -189,3 +189,37 @@ func test_status_shows_the_rows_it_is_given() -> void:
 		else:
 			texts.append((row.get_child(0) as Label).text + " " + (row.get_child(1) as Label).text)
 	assert_eq(texts, ["PLAYER", "Gold: 16"])
+
+
+## A push of the stick sends many events, each past the threshold.
+func test_one_push_of_the_stick_turns_one_gallery_page() -> void:
+	var panel := TravelPanel.new()
+	add_child_autoqfree(panel)
+	var pages := []
+	for number in 5:
+		pages.append([null, "", number])
+	panel.offer_pause(PackedStringArray(["", ""]), PackedStringArray(), [], pages)
+	panel._show_gallery()
+	for tilt: float in [0.3, 0.6, 0.8, 1.0, 0.7, 0.2]:
+		var event := InputEventJoypadMotion.new()
+		event.axis = JOY_AXIS_LEFT_X
+		event.axis_value = tilt
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		await wait_process_frames(1)
+	assert_eq(panel._gallery_at, 1)
+
+
+func test_held_down_scrolls_the_status_sheet() -> void:
+	var panel := TravelPanel.new()
+	add_child_autoqfree(panel)
+	var rows := []
+	for i in 60:
+		rows.append(["Row", str(i)])
+	panel.offer_pause(PackedStringArray(["", ""]), PackedStringArray(), rows)
+	panel._show_status()
+	await wait_process_frames(3)
+	Input.action_press(&"ui_down")
+	await wait_seconds(0.3)
+	Input.action_release(&"ui_down")
+	assert_gt(panel._sheet.scroll_vertical, 50)

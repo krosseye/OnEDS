@@ -267,7 +267,7 @@ msgid "Map"
 msgstr ""
 
 #: presentation/panels/map_panel.gd
-msgid "{toggle_map}  ·  Close"
+msgid "{cancel}  Close"
 msgstr ""
 
 #: presentation/panels/message_panel.gd
@@ -436,7 +436,7 @@ msgid "Quest log"
 msgstr ""
 
 #: presentation/panels/quest_log_panel.gd
-msgid "{quest_log}  ·  Close"
+msgid "{move_forward} / {move_back}  Scroll     {cancel}  Close"
 msgstr ""
 
 #: presentation/panels/quest_log_panel.gd

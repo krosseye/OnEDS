@@ -83,7 +83,7 @@ func _init() -> void:
 	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_header.add_child(heading)
 	var hint := Label.new()
-	InputPrompts.show(hint, tr("{toggle_map}  ·  Close"))
+	InputPrompts.show(hint, tr("{cancel}  Close"))
 	hint.theme_type_variation = &"HintText"
 	_header.add_child(hint)
 	legend.mouse_filter = MOUSE_FILTER_IGNORE

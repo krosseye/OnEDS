@@ -45,6 +45,9 @@ const COMMANDS: Dictionary[StringName, WorldCommand.Kind] = {
 	DRINK: WorldCommand.Kind.DRINK,
 }
 
+## How fast held up or down scrolls a page of text, in pixels a second.
+const SCROLL_SPEED := 700.0
+
 ## Default bindings: keys, gamepad buttons, and gamepad stick directions
 ## as [axis, direction].
 const DEFAULTS := {

@@ -25,6 +25,7 @@ func _init(categories: Array = [], values: Dictionary = { }) -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.follow_focus = true
 	add_child(scroll)
 	# Room for the headings' tall letters at the top and the scroll bar on the right.
 	var inset := MarginContainer.new()
@@ -45,6 +46,9 @@ func _init(categories: Array = [], values: Dictionary = { }) -> void:
 		rows.add_child(heading)
 		for item: Dictionary in category.items:
 			rows.add_child(_row(item, values.get("%s/%s" % [item.section, item.key], item.get("default"))))
+
+	if _first != null:
+		_first.focus_entered.connect(scroll.set_v_scroll.bind(0)) # shows the heading above it too
 
 	var buttons := HBoxContainer.new()
 	add_child(buttons)

@@ -690,6 +690,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(GameActions.POTIONS):
 		_toggle_view(layout.potions, layout.toggle_potions)
 		return
+	if layout.quest_log.visible:
+		return # it reads held up and down itself; nothing else acts behind it
 	if layout.potions.visible:
 		# The list stays open after a drink, as the original's.
 		# Left/right (or the shoulders) change menu, up/down choose within it.
