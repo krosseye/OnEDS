@@ -171,12 +171,12 @@ func reseed(world_seed: int) -> void:
 func copy_level_state() -> GridWorld:
 	# Static resources can be shared. Things can be appended and camera keys can change.
 	var data := level.duplicate() as LevelData
-	data.held_weapon_images = level.held_weapon_images
-	data.held_weapon_action_images = level.held_weapon_action_images
-	data.cast_orb_image = level.cast_orb_image
-	data.cast_burst_image = level.cast_burst_image
-	data.spell_orb_images = level.spell_orb_images
-	data.spell_burst_images = level.spell_burst_images
+	# duplicate() leaves out the runtime-only fields.
+	for property in level.get_property_list():
+		var usage: int = property.usage
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE and not usage & PROPERTY_USAGE_STORAGE:
+			var field: StringName = property.name
+			data.set(field, level.get(field))
 	data.things = level.things.duplicate()
 	var paths: Array[CameraPath] = []
 	for path in level.camera_paths:

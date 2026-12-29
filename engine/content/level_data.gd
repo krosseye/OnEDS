@@ -26,6 +26,8 @@ const SIZE := 32
 @export var ceiling_textures: PackedByteArray
 ## Textured 3D geometry (DS); empty when the source has none.
 @export var surfaces: Array[LevelSurface]
+## Whether the importer has added the images and geometry.
+@export var has_looks := false
 ## 1 where a tile is solid (cannot be entered), index y * SIZE + x. Empty = none solid.
 @export var solid_tiles: PackedByteArray
 ## Light colour per tile (index y * SIZE + x); empty when the source has none.

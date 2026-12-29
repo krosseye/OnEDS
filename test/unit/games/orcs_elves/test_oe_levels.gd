@@ -105,6 +105,30 @@ func test_returning_runs_setup_without_replaying_once_commands() -> void:
 	assert_true(world.is_thing_hidden(0))
 
 
+func test_a_revisit_keeps_every_runtime_only_image() -> void:
+	var world := _world([])
+	var level := world.level
+	var image := Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	level.held_weapon_images[0] = image
+	level.cast_orb_image = image
+	level.hit_images[231] = image
+	level.lightning_image = image
+	level.particle_atlas = image
+	level.particle_cells.append(Rect2i(0, 0, 1, 1))
+	level.particle_emitters[1] = ParticleEmitter.new()
+	var copy := world.copy_level_state().level
+	for field: StringName in [
+		&"held_weapon_images",
+		&"cast_orb_image",
+		&"hit_images",
+		&"lightning_image",
+		&"particle_atlas",
+		&"particle_cells",
+		&"particle_emitters",
+	]:
+		assert_eq(copy.get(field), level.get(field), field)
+
+
 func test_revisit_resumes_waiting_scripts_and_moves_from_the_departure_time() -> void:
 	var world := _world(
 		[

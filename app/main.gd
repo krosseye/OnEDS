@@ -275,6 +275,7 @@ func _start_game(level: LevelData, at: Vector2i, facing: int, fade_in: float, pr
 	if previous == null:
 		game_world = _fresh_world(level, game_seed, difficulty)
 	else:
+		DsLevelImporter.add_looks(_fs, previous.level)
 		game_world = previous.copy_level_state()
 	if not seed_fixed:
 		game_world.reseed(randi()) # the original's rolls never repeat between entries
@@ -647,7 +648,8 @@ func _prepare_checkpoint(saved: Dictionary) -> bool:
 	var restored: Dictionary[String, GridWorld] = { }
 	for id: String in visits:
 		var progress: Dictionary = visits[id]
-		var loaded := DsLevelImporter.load_level(_fs, id, _language())
+		# The others get their looks when shown (_start_game).
+		var loaded := DsLevelImporter.load_level(_fs, id, _language(), id == map)
 		if not loaded.ok:
 			return false
 		var visit := _saved_world(loaded, saved)
@@ -718,7 +720,7 @@ func _saved_entry(saved: Dictionary, level: LevelData) -> Variant:
 	var entry_world: GridWorld = null
 	var progress: Dictionary = entry.progress
 	if not progress.is_empty():
-		var loaded := DsLevelImporter.load_level(_fs, level.id, _language())
+		var loaded := DsLevelImporter.load_level(_fs, level.id, _language(), false)
 		if not loaded.ok:
 			return null
 		entry_world = _saved_world(loaded, saved)

@@ -72,7 +72,9 @@ const THING_SOUNDS: Dictionary[int, int] = { 9: 29, 136: 87, 164: 44 }
 const LEVER_PAIRS: Array[PackedInt32Array] = [[204, 205], [173, 174]]
 
 
-static func load_level(fs: NitroFs, map_id: String, language: String = "English") -> DecodeResult:
+## Without `with_looks` the level has its rules but no images or geometry, which are
+## nearly all of the cost: add_looks before showing it.
+static func load_level(fs: NitroFs, map_id: String, language: String = "English", with_looks := true) -> DecodeResult:
 	var bsp_path := "maps/map_%s.bsp" % map_id
 	if not fs.has_file(bsp_path):
 		return DecodeResult.failure("level %s: %s not found in ROM" % [map_id, bsp_path])
@@ -145,10 +147,33 @@ static func load_level(fs: NitroFs, map_id: String, language: String = "English"
 				if definition != null and definition.category == ThingCategory.Kind.MONSTER:
 					thing.texels_per_tile = monster_sizes.texels_per_tile(definition.subtype, definition.index)
 					thing.setup_size = monster_sizes.written_size(definition.subtype, definition.index)
+	if with_looks:
+		add_looks(fs, level)
+	var text := _map_text(fs, map_id, language)
+	if text.ok:
+		level.title = MapBspReader.title_from_strings(text.data)
+		level.strings = strings_from(text.data)
+	var chats := Lz10.decompress(fs.read("strings/%s/WandChats.bin.lz" % language))
+	if chats.ok:
+		level.wand_chats = wand_chat_groups(chats.data)
+	var menu := Lz10.decompress(fs.read("strings/%s/MenuStrings.bin.lz" % language))
+	if menu.ok:
+		level.menu_strings = strings_from(menu.data)
+	var code := Lz10.decompress(fs.read("strings/%s/CodeStrings.bin.lz" % language))
+	if code.ok:
+		level.code_strings = strings_from(code.data)
+	return DecodeResult.success_value(level)
+
+
+## Gives a level its images and geometry; does nothing when it has them.
+static func add_looks(fs: NitroFs, level: LevelData) -> void:
+	if level.has_looks:
+		return
+	level.has_looks = true
 	var bank_result := open_texture_bank(fs)
 	if bank_result.ok:
 		var bank: DsTextureBank = bank_result.value
-		var geometry := Lz10.decompress(fs.read("maps/map_%s.lz" % map_id))
+		var geometry := Lz10.decompress(fs.read("maps/map_%s.lz" % level.id))
 		if geometry.ok:
 			var block_faces := PackedVector4Array()
 			for block in level.blocks:
@@ -206,20 +231,6 @@ static func load_level(fs: NitroFs, map_id: String, language: String = "English"
 				if bank.has_tile(texture + DOOR_SPRITE_OFFSET):
 					block.face_images[k] = bank.image_for_tile(texture + DOOR_SPRITE_OFFSET)
 		_dress_doors(level, bank)
-	var text := _map_text(fs, map_id, language)
-	if text.ok:
-		level.title = MapBspReader.title_from_strings(text.data)
-		level.strings = strings_from(text.data)
-	var chats := Lz10.decompress(fs.read("strings/%s/WandChats.bin.lz" % language))
-	if chats.ok:
-		level.wand_chats = wand_chat_groups(chats.data)
-	var menu := Lz10.decompress(fs.read("strings/%s/MenuStrings.bin.lz" % language))
-	if menu.ok:
-		level.menu_strings = strings_from(menu.data)
-	var code := Lz10.decompress(fs.read("strings/%s/CodeStrings.bin.lz" % language))
-	if code.ok:
-		level.code_strings = strings_from(code.data)
-	return DecodeResult.success_value(level)
 
 
 ## Gets the destination name for a saved slot without loading its geometry.

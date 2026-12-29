@@ -252,6 +252,34 @@ func test_wand_and_sword_action_images_load_without_resource_storage() -> void:
 	assert_eq(revisit.level.held_weapon_action_images, level.held_weapon_action_images)
 
 
+func test_looks_added_after_a_visits_progress_match_a_full_load() -> void:
+	var full := _level("m02")
+	var loaded := DsLevelImporter.load_level(_fs, "m02", "English", false)
+	assert_true(loaded.ok, loaded.error)
+	if full == null or not loaded.ok:
+		return
+	var played := _fresh_world(full)
+	var dropped: int = full.drop_templates.keys()[0]
+	played.spawn_thing(full.drop_templates[dropped], Vector2i(3, 3), 1, Vector2i(3, 3))
+	var late: LevelData = loaded.value
+	assert_true(late.surfaces.is_empty(), "no geometry yet")
+	assert_true(GridWorld.new(late, OeScriptHandler.new()).load_level_progress(played.save_level_progress()))
+	for i in 2: # the second time changes nothing
+		DsLevelImporter.add_looks(_fs, late)
+	assert_eq(late.surfaces.size(), full.surfaces.size())
+	assert_eq(late.hit_images.keys(), full.hit_images.keys())
+	assert_eq(late.things.size(), full.things.size() + 1)
+	for i in late.things.size():
+		var thing := late.things[i]
+		var want := full.things[i] if i < full.things.size() else full.drop_templates[dropped]
+		assert_eq(thing.sprite, want.sprite)
+		assert_eq(thing.texels_per_tile, want.texels_per_tile, "thing %d size" % i)
+		assert_eq(thing.model == null, want.model == null, "thing %d model" % i)
+		assert_eq(thing.image == null, want.image == null, "thing %d image" % i)
+		if thing.image != null and want.image != null:
+			assert_eq(thing.image.get_data() == want.image.get_data(), true, "thing %d pixels" % i)
+
+
 func test_every_level_loads_with_sane_contents() -> void:
 	for id in DsLevelImporter.LEVELS:
 		var level := _level(id)

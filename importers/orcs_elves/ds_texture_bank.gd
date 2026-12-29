@@ -560,30 +560,42 @@ func image_for_tile(tile: int, frame: int = 0, force_transparent_zero: bool = fa
 	# (docs/formats/ds-textures.md, "Transparency").
 	var magenta_key := not palette.is_empty() and palette[0] == Color8(255, 0, 255)
 	var transparent_zero := record.transparent_zero or force_transparent_zero or magenta_key
-	var image := Image.create_empty(record.alloc_size.x, record.alloc_size.y, false, Image.FORMAT_RGBA8)
+	# Each stored value's pixel, worked out once: a texture has far more pixels than values.
+	var is_nibbles := record.format == FORMAT_16
+	var swatch := Image.create_empty(16 if is_nibbles else 256, 1, false, Image.FORMAT_RGBA8)
+	for value in swatch.get_width():
+		var index := value
+		var alpha := 1.0
+		match record.format:
+			FORMAT_A3I5:
+				index = value & 0x1F
+				alpha = (value >> 5) / 7.0
+			FORMAT_A5I3:
+				index = value & 0x07
+				alpha = (value >> 3) / 31.0
+		# The alpha formats carry their own alpha; colour 0 is not a key there.
+		if transparent_zero and index == 0 and record.format != FORMAT_A3I5 and record.format != FORMAT_A5I3:
+			alpha = 0.0
+		var color: Color = palette[index] if index < palette.size() else Color.MAGENTA
+		color.a = alpha
+		swatch.set_pixel(value, 0, color)
+	var pixel_of := swatch.get_data().to_int32_array()
+	var pixels := PackedInt32Array()
+	pixels.resize(record.alloc_size.x * record.alloc_size.y)
 	var data := raw.data
 	for y in record.size.y:
+		var from := y * record.size.x
+		var to := y * record.alloc_size.x
 		for x in record.size.x:
-			var i := y * record.size.x + x
-			var index := 0
-			var alpha := 1.0
-			match record.format:
-				FORMAT_16:
-					index = (data[i >> 1] >> (4 * (i & 1))) & 0xF
-				FORMAT_256:
-					index = data[i]
-				FORMAT_A3I5:
-					index = data[i] & 0x1F
-					alpha = (data[i] >> 5) / 7.0
-				FORMAT_A5I3:
-					index = data[i] & 0x07
-					alpha = (data[i] >> 3) / 31.0
-			# The alpha formats carry their own alpha; colour 0 is not a key there.
-			if transparent_zero and index == 0 and record.format != FORMAT_A3I5 and record.format != FORMAT_A5I3:
-				alpha = 0.0
-			var color: Color = palette[index] if index < palette.size() else Color.MAGENTA
-			color.a = alpha
-			image.set_pixel(x, y, color)
+			var i := from + x
+			pixels[to + x] = pixel_of[(data[i >> 1] >> (4 * (i & 1))) & 0xF if is_nibbles else data[i]]
+	var image := Image.create_from_data(
+		record.alloc_size.x,
+		record.alloc_size.y,
+		false,
+		Image.FORMAT_RGBA8,
+		pixels.to_byte_array(),
+	)
 	_cache[cache_key] = image
 	return image
 
